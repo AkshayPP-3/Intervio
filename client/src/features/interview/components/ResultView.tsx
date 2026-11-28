@@ -68,6 +68,33 @@ export function ResultView({ interview, questions, answers, evaluation, busy, er
         </>
       )}
 
+      {interview.rounds.length > 0 && (
+        <section className="rounded-lg border border-slate-800/90 bg-slate-800/95 p-5">
+          <h2 className="text-xs font-bold text-white">Round-wise results</h2>
+          <ol className="mt-3 space-y-2">
+            {interview.rounds.map((round) => (
+              <li key={round.id} className="rounded-md bg-slate-900 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-slate-100">
+                    {round.order}. {round.title}
+                  </p>
+                  {round.evaluation?.overallScore != null ? (
+                    <span className="rounded-full bg-blue-500/15 px-2.5 py-1 text-[11px] font-semibold text-blue-200">
+                      {Math.round(round.evaluation.overallScore)}/100
+                    </span>
+                  ) : (
+                    <span className="text-[10px] text-slate-500">Included in overall evaluation</span>
+                  )}
+                </div>
+                {round.evaluation?.feedback && (
+                  <p className="mt-2 text-xs leading-5 text-slate-400">{round.evaluation.feedback}</p>
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
       <section className="rounded-lg border border-slate-800/90 bg-slate-800/95 p-5">
         <h2 className="text-xs font-bold text-white">Question review</h2>
         <ol className="mt-3 space-y-3">
