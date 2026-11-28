@@ -53,6 +53,29 @@ export const getInterviewById = async (
   }
 };
 
+export const updateInterviewRound = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const { interviewId, roundId } = req.params;
+    if (!interviewId || Array.isArray(interviewId) || !roundId || Array.isArray(roundId)) {
+      throw new appError("Invalid interview or round ID", 400);
+    }
+    const { status } = req.body;
+    const round = await interviewService.updateInterviewRound(
+      req.user!.userId,
+      interviewId,
+      roundId,
+      status,
+    );
+    res.status(200).json({ success: true, data: round });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const getUserInterviews = async (
   req: Request,
   res: Response,
