@@ -3,8 +3,9 @@ import {
   createAnswer,
   getAnswerByQuestion,
   getAnswerById,
+  submitCodeAnswer,
 } from "../services/interview/answer.service.js";
-import { createAnswerSchema } from "../schemas/answer.schema.js";
+import { createAnswerSchema, submitCodeSchema } from "../schemas/answer.schema.js";
 import appError from "../utils/appError.js";
 
 export const createAnswerController = async (
@@ -29,6 +30,28 @@ export const createAnswerController = async (
     next(error);
   }
 };
+
+export const submitCodeAnswerController = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const data = submitCodeSchema.parse(req.body);
+    const result = await submitCodeAnswer({
+      ...data,
+      userId: req.user!.userId,
+    });
+    res.status(201).json({
+      success: true,
+      message: "Code submission reviewed",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const getAnswerByQuestionController = async (
   req: Request,
   res: Response,
