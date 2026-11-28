@@ -10,6 +10,7 @@ import {
   getUserInterviews,
   updateInterviewStatus,
   deleteInterview,
+  updateInterviewRound,
   speechToTextController,
   textToSpeechController,
 } from "../controllers/interview.controller.js";
@@ -17,6 +18,7 @@ import {
 import {
   createInterviewSchema,
   updateInterviewStatusSchema,
+  updateInterviewRoundSchema,
 } from "../schemas/interview.schema.js";
 
 const interviewRouter = Router();
@@ -48,6 +50,12 @@ interviewRouter.post(
 interviewRouter.get(
   "/:interviewId",
   getInterviewById
+);
+
+interviewRouter.patch(
+  "/:interviewId/rounds/:roundId",
+  validate(updateInterviewRoundSchema),
+  updateInterviewRound
 );
 
 interviewRouter.patch(
