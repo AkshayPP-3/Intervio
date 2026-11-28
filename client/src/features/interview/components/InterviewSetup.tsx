@@ -24,6 +24,29 @@ const templates = [
   { name: 'Startup specialist', detail: 'HR and Behavioural · Intermediate', role: 'Startup Specialist', difficulty: 'Intermediate' },
 ]
 
+const roundOptions = [
+  { type: 'APTITUDE', name: 'Aptitude and Assessment', detail: 'Quantitative, logical and verbal assessment' },
+  { type: 'TECHNICAL_MCQ', name: 'Technical MCQ', detail: 'Core CS, programming and web fundamentals' },
+  { type: 'CODING', name: 'Coding Round', detail: 'DSA problem solving with an AI code review' },
+  { type: 'CORE_TECHNICAL', name: 'Technical Interview', detail: 'OOP, DBMS, OS, networks and DSA' },
+  { type: 'PROJECTS_RESUME', name: 'Projects and Resume', detail: 'Architecture, decisions and contributions' },
+  { type: 'SYSTEM_DESIGN', name: 'System Design', detail: 'Requirements, architecture and trade-offs' },
+  { type: 'SQL_DATABASE', name: 'SQL and Database', detail: 'Queries, joins, schema and transactions' },
+  { type: 'DEBUGGING_CODE_REVIEW', name: 'Debugging and Code Review', detail: 'Edge cases, bugs and code quality' },
+  { type: 'HR_BEHAVIORAL', name: 'HR and Behavioral', detail: 'Communication, goals and situations' },
+  { type: 'COMMUNICATION_MANAGERIAL', name: 'Communication and Managerial', detail: 'Collaboration and workplace decisions' },
+  { type: 'SPECIALIZED', name: 'Specialized Round', detail: 'Role-specific technologies and domains' },
+] as const
+
+const defaultFresherRounds = [
+  'APTITUDE',
+  'TECHNICAL_MCQ',
+  'CODING',
+  'CORE_TECHNICAL',
+  'PROJECTS_RESUME',
+  'HR_BEHAVIORAL',
+] as const
+
 type InterviewSetupProps = {
   /** Pre-select a role, e.g. from a link like /interviews/new?role=Backend%20Developer */
   initialRole?: string
@@ -32,11 +55,14 @@ type InterviewSetupProps = {
 /** The "configure an interview" form. Used on the Interviews and New interview pages. */
 export function InterviewSetup({ initialRole }: InterviewSetupProps) {
   const navigate = useNavigate()
-  const startRole = initialRole?.trim() || 'Frontend Developer'
+  const startRole = initialRole?.trim() || 'Software Engineer'
   const [title, setTitle] = useState('')
   const [role, setRole] = useState(startRole)
-  const [difficulty, setDifficulty] = useState('Intermediate')
+  const [difficulty, setDifficulty] = useState('Beginner')
   const [language, setLanguage] = useState('English')
+  const [experienceLevel, setExperienceLevel] = useState('Fresher')
+  const [interviewStyle, setInterviewStyle] = useState('Generic')
+  const [roundTypes, setRoundTypes] = useState<string[]>([...defaultFresherRounds])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [activeStream, setActiveStream] = useState(() => streams.find((s) => s.role === startRole)?.name ?? '')
@@ -46,16 +72,36 @@ export function InterviewSetup({ initialRole }: InterviewSetupProps) {
     setRole(stream.role)
   }
 
+  function moveRound(type: string, offset: number) {
+    setRoundTypes((current) => {
+      const from = current.indexOf(type)
+      const to = from + offset
+      if (from < 0 || to < 0 || to >= current.length) return current
+      const fromValue = current[from]
+      const toValue = current[to]
+      if (fromValue === undefined || toValue === undefined) return current
+      const next = [...current]
+      next[from] = toValue
+      next[to] = fromValue
+      return next
+    })
+  }
+
   function selectTemplate(template: (typeof templates)[number]) {
     setRole(template.role)
     setActiveStream('')
     setDifficulty(template.difficulty)
+    setExperienceLevel(template.difficulty === 'Advanced' ? 'Experienced' : template.difficulty)
   }
 
   async function start(e: FormEvent) {
     e.preventDefault()
     if (!role.trim()) {
       setError('Please enter a role or stream.')
+      return
+    }
+    if (roundTypes.length === 0) {
+      setError('Select at least one interview round.')
       return
     }
 
@@ -67,6 +113,9 @@ export function InterviewSetup({ initialRole }: InterviewSetupProps) {
         role: role.trim(),
         difficulty,
         language,
+        experienceLevel,
+        interviewStyle,
+        roundTypes,
       })
       navigate(`/interviews/${id}`)
     } catch (err) {
@@ -132,14 +181,89 @@ export function InterviewSetup({ initialRole }: InterviewSetupProps) {
               </select>
             </label>
 
-            
+            <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+              Experience level
+              <select className={field} value={experienceLevel} onChange={(e) => setExperienceLevel(e.target.value)}>
+                {['Fresher', 'Beginner', 'Intermediate', 'Experienced'].map((level) => (
+                  <option key={level}>{level}</option>
+                ))}
+              </select>
+            </label>
 
-            <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-              Questions
-              <span className="mt-1 flex h-9 items-center rounded-md border border-slate-700 bg-slate-900 px-3 text-xs normal-case tracking-normal text-slate-300">
-                5 questions per interview
-              </span>
-            </div>
+            <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+              Interview style
+              <select className={field} value={interviewStyle} onChange={(e) => setInterviewStyle(e.target.value)}>
+                {['Generic', 'Product-based', 'Service-based', 'Startup-style'].map((style) => (
+                  <option key={style}>{style}</option>
+                ))}
+              </select>
+            </label>
+
+            <fieldset className="sm:col-span-2">
+              <legend className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                Interview rounds · {roundTypes.length} selected
+              </legend>
+              {roundTypes.length > 0 && (
+                <ol aria-label="Selected round order" className="mt-2 flex flex-wrap gap-2">
+                  {roundTypes.map((type, index) => {
+                    const round = roundOptions.find((option) => option.type === type)
+                    if (!round) return null
+                    return (
+                      <li key={type} className="flex items-center gap-1 rounded-md border border-blue-500/30 bg-blue-500/10 px-2 py-1">
+                        <span className="text-[10px] text-blue-200">{index + 1}. {round.name}</span>
+                        <button
+                          type="button"
+                          aria-label={`Move ${round.name} up`}
+                          disabled={index === 0}
+                          onClick={() => moveRound(type, -1)}
+                          className="px-1 text-[10px] text-slate-300 disabled:opacity-30"
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Move ${round.name} down`}
+                          disabled={index === roundTypes.length - 1}
+                          onClick={() => moveRound(type, 1)}
+                          className="px-1 text-[10px] text-slate-300 disabled:opacity-30"
+                        >
+                          ↓
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ol>
+              )}
+              <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {roundOptions.map((round) => {
+                  const selected = roundTypes.includes(round.type)
+                  return (
+                    <button
+                      key={round.type}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() =>
+                        setRoundTypes((current) =>
+                          selected
+                            ? current.filter((type) => type !== round.type)
+                            : [...current, round.type],
+                        )
+                      }
+                      className={`rounded-md border p-2.5 text-left ${
+                        selected
+                          ? 'border-blue-400/70 bg-blue-500/10'
+                          : 'border-slate-700 bg-slate-900 hover:border-slate-600'
+                      }`}
+                    >
+                      <span className={`block text-[11px] font-semibold ${selected ? 'text-blue-300' : 'text-slate-200'}`}>
+                        {selected ? '✓ ' : ''}{round.name}
+                      </span>
+                      <span className="mt-0.5 block text-[10px] leading-4 text-slate-400">{round.detail}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </fieldset>
 
             <label className="sm:col-span-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
               Custom role or stream
@@ -174,7 +298,9 @@ export function InterviewSetup({ initialRole }: InterviewSetupProps) {
           )}
 
           <div className="mt-4 flex items-center justify-between">
-            <p className="text-[11px] text-slate-500">{role.trim() || 'Role'} · {difficulty} · 5 questions · {language}</p>
+            <p className="text-[11px] text-slate-500">
+              {role.trim() || 'Role'} · {experienceLevel} · {interviewStyle} · {roundTypes.length} rounds · {language}
+            </p>
             <button
               type="submit"
               disabled={busy}
