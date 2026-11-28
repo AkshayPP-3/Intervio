@@ -7,7 +7,60 @@ interface CreateInterviewData {
   role: string;
   difficulty?: string;
   language?: string;
+  experienceLevel?: string;
+  interviewStyle?: string;
+  roundTypes?: InterviewRoundType[];
 }
+
+type InterviewRoundType =
+  | "APTITUDE"
+  | "TECHNICAL_MCQ"
+  | "CODING"
+  | "CORE_TECHNICAL"
+  | "PROJECTS_RESUME"
+  | "SYSTEM_DESIGN"
+  | "SQL_DATABASE"
+  | "DEBUGGING_CODE_REVIEW"
+  | "HR_BEHAVIORAL"
+  | "COMMUNICATION_MANAGERIAL"
+  | "SPECIALIZED";
+
+const ROUND_CONFIG: Record<string, { title: string; durationSeconds: number }> = {
+  APTITUDE: { title: "Aptitude and Assessment", durationSeconds: 25 * 60 },
+  TECHNICAL_MCQ: { title: "Technical Assessment", durationSeconds: 30 * 60 },
+  CODING: { title: "Coding Round", durationSeconds: 60 * 60 },
+  CORE_TECHNICAL: { title: "Technical Interview - Core CS", durationSeconds: 35 * 60 },
+  PROJECTS_RESUME: { title: "Projects and Resume", durationSeconds: 30 * 60 },
+  SYSTEM_DESIGN: { title: "System Design", durationSeconds: 45 * 60 },
+  SQL_DATABASE: { title: "SQL and Database Practical", durationSeconds: 30 * 60 },
+  DEBUGGING_CODE_REVIEW: { title: "Debugging and Code Review", durationSeconds: 35 * 60 },
+  HR_BEHAVIORAL: { title: "HR and Behavioral", durationSeconds: 25 * 60 },
+  COMMUNICATION_MANAGERIAL: { title: "Communication and Managerial", durationSeconds: 20 * 60 },
+  SPECIALIZED: { title: "Specialized Technical Round", durationSeconds: 30 * 60 },
+};
+
+const ROUND_QUESTION_COUNTS: Record<InterviewRoundType, number> = {
+  APTITUDE: 8,
+  TECHNICAL_MCQ: 10,
+  CODING: 1,
+  CORE_TECHNICAL: 4,
+  PROJECTS_RESUME: 3,
+  SYSTEM_DESIGN: 1,
+  SQL_DATABASE: 3,
+  DEBUGGING_CODE_REVIEW: 2,
+  HR_BEHAVIORAL: 4,
+  COMMUNICATION_MANAGERIAL: 3,
+  SPECIALIZED: 3,
+};
+
+const DEFAULT_FRESHER_ROUNDS: InterviewRoundType[] = [
+  "APTITUDE",
+  "TECHNICAL_MCQ",
+  "CODING",
+  "CORE_TECHNICAL",
+  "PROJECTS_RESUME",
+  "HR_BEHAVIORAL",
+];
 
 export const createInterview = async (
   userId: string,
@@ -26,37 +79,87 @@ export const createInterview = async (
       ...(data.language !== undefined && {
         language: data.language,
       }),
+
+      ...(data.experienceLevel !== undefined && {
+        experienceLevel: data.experienceLevel,
+      }),
+
+      ...(data.interviewStyle !== undefined && {
+        interviewStyle: data.interviewStyle,
+      }),
     },
   });
 
-  let generatedQuestions;
+  const selectedRoundTypes: InterviewRoundType[] =
+    data.roundTypes?.length
+      ? data.roundTypes
+      : data.experienceLevel === "Fresher"
+        ? DEFAULT_FRESHER_ROUNDS
+        : ["CORE_TECHNICAL", "PROJECTS_RESUME", "SYSTEM_DESIGN", "HR_BEHAVIORAL"];
+
+  const createdRounds = await prisma.interviewRound.createMany({
+    data: selectedRoundTypes.map((roundType, index) => {
+      const config = ROUND_CONFIG[roundType] ?? {
+        title: "Specialized Interview Round",
+        durationSeconds: 30 * 60,
+      };
+      return {
+        interviewId: interview.id,
+        roundType,
+        title: config.title,
+        order: index + 1,
+        durationSeconds: config.durationSeconds,
+      };
+    }),
+  });
+
+  const rounds = await prisma.interviewRound.findMany({
+    where: { interviewId: interview.id },
+    orderBy: { order: "asc" },
+  });
+
   try {
-    generatedQuestions = await generateInterviewQuestions({
-      role: data.role,
-      ...(data.difficulty !== undefined && {
-        difficulty: data.difficulty,
-      }),
-      ...(data.language !== undefined && {
-        language: data.language,
-      }),
+    const generatedQuestions = [];
+    for (const round of rounds) {
+      const roundQuestions = await generateInterviewQuestions({
+        role: data.role,
+        roundType: round.roundType,
+        count: ROUND_QUESTION_COUNTS[round.roundType],
+        ...(data.difficulty !== undefined && { difficulty: data.difficulty }),
+        ...(data.language !== undefined && { language: data.language }),
+        ...(data.experienceLevel !== undefined && { experienceLevel: data.experienceLevel }),
+        ...(data.interviewStyle !== undefined && { interviewStyle: data.interviewStyle }),
+      });
+      generatedQuestions.push(
+        ...roundQuestions.map((question) => ({
+          ...question,
+          roundId: round.id,
+        })),
+      );
+    }
+
+    await prisma.question.createMany({
+      data: generatedQuestions.map((question, index) => ({
+        interviewId: interview.id,
+        roundId: question.roundId,
+        questionText: question.questionText,
+        questionType: question.questionType,
+        ...(question.choices && { choices: question.choices }),
+        ...(question.correctOptionIndex !== undefined && {
+          correctOptionIndex: question.correctOptionIndex,
+        }),
+        order: index + 1,
+      })),
     });
   } catch (error) {
     await prisma.interview.delete({ where: { id: interview.id } }).catch(() => {});
     throw error;
   }
 
-  const questions = await prisma.question.createMany({
-    data: generatedQuestions.map((question) => ({
-      interviewId: interview.id,
-      questionText: question.questionText,
-      questionType: question.questionType,
-      order: question.order,
-    })),
-  });
-
   return {
     interview,
-    questionsCreated: questions.count,
+    questionsCreated: rounds.reduce((total, round) => total + ROUND_QUESTION_COUNTS[round.roundType], 0),
+    roundsCreated: createdRounds.count,
   };
 };
 export const getInterviewById = async (
@@ -73,11 +176,25 @@ export const getInterviewById = async (
         orderBy: {
           order: "asc",
         },
-        include: {
+        select: {
+          id: true,
+          interviewId: true,
+          roundId: true,
+          questionText: true,
+          questionType: true,
+          order: true,
+          createdAt: true,
+          choices: true,
           answer: true,
         },
       },
       evaluation: true,
+      rounds: {
+        orderBy: { order: "asc" },
+        include: {
+          evaluation: true,
+        },
+      },
     },
   });
 
@@ -86,6 +203,100 @@ export const getInterviewById = async (
   }
 
   return interview;
+};
+
+export const updateInterviewRound = async (
+  userId: string,
+  interviewId: string,
+  roundId: string,
+  status: "IN_PROGRESS" | "COMPLETED",
+) => {
+  const round = await prisma.interviewRound.findFirst({
+    where: {
+      id: roundId,
+      interviewId,
+      interview: { userId },
+    },
+    include: {
+      interview: { select: { id: true } },
+      questions: {
+        select: {
+          id: true,
+          choices: true,
+          correctOptionIndex: true,
+          answer: { select: { answerText: true } },
+        },
+      },
+    },
+  });
+  if (!round) throw new appError("Interview round not found", 404);
+
+  if (status === "IN_PROGRESS") {
+    const earlierIncomplete = await prisma.interviewRound.findFirst({
+      where: {
+        interviewId,
+        order: { lt: round.order },
+        status: { notIn: ["COMPLETED", "SKIPPED"] },
+      },
+    });
+    if (earlierIncomplete) throw new appError("Complete the previous round first", 409);
+
+    return prisma.interviewRound.update({
+      where: { id: round.id },
+      data: {
+        status: "IN_PROGRESS",
+        startedAt: round.startedAt ?? new Date(),
+      },
+    });
+  }
+
+  if (round.status !== "IN_PROGRESS") {
+    throw new appError("Only an active round can be completed", 409);
+  }
+
+  const unanswered = round.questions.filter((question) => question.answer === null);
+  if (unanswered.length > 0) {
+    await prisma.answer.createMany({
+      data: unanswered.map((question) => ({
+        questionId: question.id,
+        answerText: "Time expired before this question was answered.",
+      })),
+      skipDuplicates: true,
+    });
+  }
+
+  if (round.roundType === "APTITUDE" || round.roundType === "TECHNICAL_MCQ") {
+    const answers = await prisma.answer.findMany({
+      where: { questionId: { in: round.questions.map((question) => question.id) } },
+      select: { questionId: true, answerText: true },
+    });
+    const answerByQuestion = new Map(answers.map((answer) => [answer.questionId, answer.answerText]));
+    const correct = round.questions.filter(
+      (question) =>
+        answerByQuestion.get(question.id) === String(question.correctOptionIndex),
+    ).length;
+    const total = round.questions.length;
+
+    await prisma.interviewRoundEvaluation.upsert({
+      where: { roundId: round.id },
+      create: {
+        roundId: round.id,
+        overallScore: total ? Math.round((correct / total) * 100) : 0,
+        details: { correct, total, scoring: "multiple_choice_correctness" },
+        feedback: `${correct} of ${total} questions answered correctly.`,
+      },
+      update: {
+        overallScore: total ? Math.round((correct / total) * 100) : 0,
+        details: { correct, total, scoring: "multiple_choice_correctness" },
+        feedback: `${correct} of ${total} questions answered correctly.`,
+      },
+    });
+  }
+
+  return prisma.interviewRound.update({
+    where: { id: round.id },
+    data: { status: "COMPLETED", completedAt: new Date() },
+  });
 };
 
 export const getUserInterviews = async (userId: string) => {
