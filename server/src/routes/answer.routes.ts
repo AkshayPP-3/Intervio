@@ -3,9 +3,16 @@ import {
   createAnswerController,
   getAnswerByQuestionController,
   getAnswerByIdController,
+  submitCodeAnswerController,
 } from "../controllers/answer.controller.js";
 import authMiddleware from "../middleware/auth.middleware.js";
 const answerRouter = Router();
+answerRouter.post(
+  "/code",
+  authMiddleware,
+  submitCodeAnswerController
+);
+
 answerRouter.post(
   "/",
   authMiddleware,
