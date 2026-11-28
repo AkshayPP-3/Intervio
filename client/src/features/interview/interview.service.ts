@@ -1,23 +1,82 @@
 
 import { ApiError, api, getOrNull } from '../../services/api'
 import { LANGUAGE_LOCALES } from '../../utils/constants'
-import type { Answer, Evaluation, Interview, InterviewDetail } from '../../types/interview.types'
+import type { Answer, Evaluation, Interview, InterviewDetail, InterviewRound, Question } from '../../types/interview.types'
 
-export type { Answer, Evaluation, Interview, InterviewDetail, InterviewStatus, Question } from '../../types/interview.types'
+export type { Answer, Evaluation, Interview, InterviewDetail, InterviewRound, InterviewRoundType, InterviewStatus, Question } from '../../types/interview.types'
 
 export const listInterviews = () => api.get<Interview[]>('/interviews')
 
 export const getInterview = (id: string) => api.get<InterviewDetail>(`/interviews/${id}`)
+
+export const updateInterviewRound = (
+  interviewId: string,
+  roundId: string,
+  status: 'IN_PROGRESS' | 'COMPLETED',
+) => api.patch<Pick<InterviewRound, 'id' | 'order' | 'durationSeconds' | 'status' | 'startedAt' | 'completedAt'>>(
+  `/interviews/${interviewId}/rounds/${roundId}`,
+  { status },
+)
+
+export type CodeReview = {
+  overallScore: number
+  correctness: number
+  reasoning: number
+  edgeCases: number
+  codeQuality: number
+  timeComplexity: string
+  spaceComplexity: string
+  feedback: string
+  strengths: string[]
+  improvements: string[]
+}
+
+function isCodeReview(value: unknown): value is CodeReview {
+  if (typeof value !== 'object' || value === null) return false
+  const result = value as Record<string, unknown>
+  const scoreKeys = ['overallScore', 'correctness', 'reasoning', 'edgeCases', 'codeQuality'] as const
+  return !(
+    scoreKeys.some((key) => {
+      const score = result[key]
+      return typeof score !== 'number' || score < 0 || score > 100
+    }) ||
+    typeof result.timeComplexity !== 'string' ||
+    typeof result.spaceComplexity !== 'string' ||
+    typeof result.feedback !== 'string' ||
+    !Array.isArray(result.strengths) ||
+    !result.strengths.every((item) => typeof item === 'string') ||
+    !Array.isArray(result.improvements) ||
+    !result.improvements.every((item) => typeof item === 'string')
+  )
+}
+
+export function parseCodeReview(value: unknown): CodeReview | null {
+  return isCodeReview(value) ? value : null
+}
+
+export async function submitCodeSolution(input: {
+  questionId: string
+  language: string
+  code: string
+}): Promise<{ answer: Answer; evaluation: CodeReview }> {
+  return api.post('/answers/code', input)
+}
 
 export async function createInterview(input: {
   title: string
   role: string
   difficulty?: string | null
   language?: string | null
+  experienceLevel?: string | null
+  interviewStyle?: string | null
+  roundTypes?: string[]
 }): Promise<string> {
-  const body: Record<string, string> = { title: input.title, role: input.role }
+  const body: Record<string, unknown> = { title: input.title, role: input.role }
   if (input.difficulty) body.difficulty = input.difficulty
   if (input.language) body.language = input.language
+  if (input.experienceLevel) body.experienceLevel = input.experienceLevel
+  if (input.interviewStyle) body.interviewStyle = input.interviewStyle
+  if (input.roundTypes?.length) body.roundTypes = input.roundTypes
   // The server asks Gemini for the questions, so this call can take a few seconds.
   const res = await api.post<{ interview: { id: string } }>('/interviews', body)
   return res.interview.id
@@ -37,17 +96,27 @@ export const getAnswer = (questionId: string) => getOrNull<Answer>(`/answers/que
 export async function saveAnswer(
   questionId: string,
   answerText: string,
-): Promise<{ answerText: string; reaction: string | null }> {
+): Promise<{ answerText: string; reaction: string | null; followUpQuestion: Question | null }> {
   try {
-    const a = await api.post<Answer & { reaction?: string | null }>('/answers', { questionId, answerText })
+    const a = await api.post<Answer & {
+      reaction?: string | null
+      followUpQuestion?: Question | null
+    }>('/answers', { questionId, answerText })
     return {
       answerText: a.answerText ?? answerText,
       reaction: a.reaction ?? null,
+      followUpQuestion: a.followUpQuestion ?? a.question?.followUpQuestion ?? null,
     }
   } catch (e) {
     if (e instanceof ApiError && e.status === 409) {
       const existing = await getAnswer(questionId)
-      if (existing?.answerText) return { answerText: existing.answerText, reaction: null }
+      if (existing?.answerText) {
+        return {
+          answerText: existing.answerText,
+          reaction: null,
+          followUpQuestion: existing.question?.followUpQuestion ?? null,
+        }
+      }
     }
     throw e
   }
