@@ -56,6 +56,8 @@ export const ModelName = {
   Resume: 'Resume',
   Interview: 'Interview',
   Question: 'Question',
+  InterviewRound: 'InterviewRound',
+  InterviewRoundEvaluation: 'InterviewRoundEvaluation',
   Answer: 'Answer',
   Evaluation: 'Evaluation',
   Chat: 'Chat',
@@ -124,6 +126,8 @@ export const InterviewScalarFieldEnum = {
   role: 'role',
   difficulty: 'difficulty',
   language: 'language',
+  experienceLevel: 'experienceLevel',
+  interviewStyle: 'interviewStyle',
   status: 'status',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -135,8 +139,12 @@ export type InterviewScalarFieldEnum = (typeof InterviewScalarFieldEnum)[keyof t
 export const QuestionScalarFieldEnum = {
   id: 'id',
   interviewId: 'interviewId',
+  roundId: 'roundId',
+  parentQuestionId: 'parentQuestionId',
   questionText: 'questionText',
   questionType: 'questionType',
+  choices: 'choices',
+  correctOptionIndex: 'correctOptionIndex',
   order: 'order',
   createdAt: 'createdAt'
 } as const
@@ -144,11 +152,45 @@ export const QuestionScalarFieldEnum = {
 export type QuestionScalarFieldEnum = (typeof QuestionScalarFieldEnum)[keyof typeof QuestionScalarFieldEnum]
 
 
+export const InterviewRoundScalarFieldEnum = {
+  id: 'id',
+  interviewId: 'interviewId',
+  roundType: 'roundType',
+  title: 'title',
+  order: 'order',
+  durationSeconds: 'durationSeconds',
+  status: 'status',
+  startedAt: 'startedAt',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type InterviewRoundScalarFieldEnum = (typeof InterviewRoundScalarFieldEnum)[keyof typeof InterviewRoundScalarFieldEnum]
+
+
+export const InterviewRoundEvaluationScalarFieldEnum = {
+  id: 'id',
+  roundId: 'roundId',
+  overallScore: 'overallScore',
+  details: 'details',
+  feedback: 'feedback',
+  strengths: 'strengths',
+  weaknesses: 'weaknesses',
+  createdAt: 'createdAt'
+} as const
+
+export type InterviewRoundEvaluationScalarFieldEnum = (typeof InterviewRoundEvaluationScalarFieldEnum)[keyof typeof InterviewRoundEvaluationScalarFieldEnum]
+
+
 export const AnswerScalarFieldEnum = {
   id: 'id',
   questionId: 'questionId',
   answerText: 'answerText',
   audioUrl: 'audioUrl',
+  codeLanguage: 'codeLanguage',
+  submittedCode: 'submittedCode',
+  submittedAt: 'submittedAt',
   createdAt: 'createdAt'
 } as const
 
@@ -201,6 +243,14 @@ export const SortOrder = {
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
 
 
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
 export const QueryMode = {
   default: 'default',
   insensitive: 'insensitive'
@@ -215,4 +265,13 @@ export const NullsOrder = {
 } as const
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull
+} as const
+
+export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
 
