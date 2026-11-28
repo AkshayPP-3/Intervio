@@ -138,6 +138,16 @@ export const createAIEvaluation = async (
           order: "asc",
         },
       },
+      rounds: {
+        orderBy: { order: "asc" },
+        include: {
+          questions: {
+            include: { answer: true },
+            orderBy: { order: "asc" },
+          },
+          evaluation: true,
+        },
+      },
     },
   });
 
@@ -191,39 +201,77 @@ export const createAIEvaluation = async (
       question: question.questionText,
       answer: question.answer!.answerText!,
     })),
+    rounds: interview.rounds
+      .filter(
+        (round) =>
+          !(
+            (round.roundType === "APTITUDE" || round.roundType === "TECHNICAL_MCQ") &&
+            round.evaluation
+          ) &&
+          !(round.roundType === "CODING" && round.evaluation),
+      )
+      .map((round) => ({
+        id: round.id,
+        title: round.title,
+        roundType: round.roundType,
+        questions: round.questions.map((question) => ({
+          question: question.questionText,
+          answer: question.answer?.answerText ?? "",
+        })),
+      })),
   };
 
   // Send interview to Gemini
   const result = await evaluateInterview(evaluationData);
 
-  // Save evaluation
-  const evaluation = await prisma.evaluation.create({
-    data: {
-      interviewId: interview.id,
+  return prisma.$transaction(async (tx) => {
+    const evaluation = await tx.evaluation.create({
+      data: {
+        interviewId: interview.id,
+        overallScore: result.overallScore,
+        technicalScore: result.technicalScore,
+        communicationScore: result.communicationScore,
+        confidenceScore: result.confidenceScore,
+        feedback: result.feedback,
+        strengths: JSON.stringify(result.strengths),
+        weaknesses: JSON.stringify(result.weaknesses),
+      },
+    });
 
-      overallScore: result.overallScore,
-      technicalScore: result.technicalScore,
-      communicationScore: result.communicationScore,
-      confidenceScore: result.confidenceScore,
+    for (const roundResult of result.roundEvaluations) {
+      await tx.interviewRoundEvaluation.upsert({
+        where: { roundId: roundResult.roundId },
+        create: {
+          roundId: roundResult.roundId,
+          overallScore: roundResult.overallScore,
+          details: {
+            strengths: roundResult.strengths,
+            weaknesses: roundResult.weaknesses,
+          },
+          feedback: roundResult.feedback,
+          strengths: JSON.stringify(roundResult.strengths),
+          weaknesses: JSON.stringify(roundResult.weaknesses),
+        },
+        update: {
+          overallScore: roundResult.overallScore,
+          details: {
+            strengths: roundResult.strengths,
+            weaknesses: roundResult.weaknesses,
+          },
+          feedback: roundResult.feedback,
+          strengths: JSON.stringify(roundResult.strengths),
+          weaknesses: JSON.stringify(roundResult.weaknesses),
+        },
+      });
+    }
 
-      feedback: result.feedback,
+    await tx.interview.update({
+      where: { id: interview.id },
+      data: { status: "COMPLETED" },
+    });
 
-      strengths: JSON.stringify(result.strengths),
-      weaknesses: JSON.stringify(result.weaknesses),
-    },
+    return evaluation;
   });
-
-  // Mark interview as completed
-  await prisma.interview.update({
-    where: {
-      id: interview.id,
-    },
-    data: {
-      status: "COMPLETED",
-    },
-  });
-
-  return evaluation;
 };
 
 export const getUserReports = async (userId: string, limit = 40) => {
