@@ -59,6 +59,8 @@ model Interview {
   role       String
   difficulty String?
   language   String?
+  experienceLevel String?
+  interviewStyle  String?
 
   status InterviewStatus @default(IN_PROGRESS)
 
@@ -67,22 +69,65 @@ model Interview {
 
   user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   questions  Question[]
+  rounds     InterviewRound[]
   evaluation Evaluation?
 }
 
 model Question {
   id          String @id @default(uuid())
   interviewId String
+  roundId     String?
+  parentQuestionId String? @unique
 
   questionText String
   questionType String?
+  choices Json?
+  correctOptionIndex Int?
 
   order Int
 
   createdAt DateTime @default(now())
 
   interview Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  round     InterviewRound? @relation(fields: [roundId], references: [id], onDelete: SetNull)
+  parentQuestion Question? @relation("QuestionFollowUps", fields: [parentQuestionId], references: [id], onDelete: Cascade)
+  followUpQuestion Question? @relation("QuestionFollowUps")
   answer    Answer?
+}
+
+model InterviewRound {
+  id          String @id @default(uuid())
+  interviewId String
+
+  roundType  InterviewRoundType
+  title      String
+  order      Int
+  durationSeconds Int?
+  status     InterviewRoundStatus @default(PENDING)
+  startedAt  DateTime?
+  completedAt DateTime?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  interview Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  questions Question[]
+  evaluation InterviewRoundEvaluation?
+
+  @@unique([interviewId, order])
+}
+
+model InterviewRoundEvaluation {
+  id     String @id @default(uuid())
+  roundId String @unique
+
+  overallScore Float?
+  details      Json?
+  feedback     String?
+  strengths    String?
+  weaknesses   String?
+  createdAt    DateTime @default(now())
+
+  round InterviewRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
 }
 
 model Answer {
@@ -91,6 +136,9 @@ model Answer {
 
   answerText String?
   audioUrl   String?
+  codeLanguage String?
+  submittedCode String?
+  submittedAt DateTime?
 
   createdAt DateTime @default(now())
 
@@ -119,6 +167,27 @@ enum InterviewStatus {
   IN_PROGRESS
   COMPLETED
   CANCELLED
+}
+
+enum InterviewRoundType {
+  APTITUDE
+  TECHNICAL_MCQ
+  CODING
+  CORE_TECHNICAL
+  PROJECTS_RESUME
+  SYSTEM_DESIGN
+  SQL_DATABASE
+  DEBUGGING_CODE_REVIEW
+  HR_BEHAVIORAL
+  COMMUNICATION_MANAGERIAL
+  SPECIALIZED
+}
+
+enum InterviewRoundStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  SKIPPED
 }
 
 model Chat {
