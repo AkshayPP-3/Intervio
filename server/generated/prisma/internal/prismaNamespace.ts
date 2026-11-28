@@ -402,6 +402,8 @@ export const ModelName = {
   Resume: 'Resume',
   Interview: 'Interview',
   Question: 'Question',
+  InterviewRound: 'InterviewRound',
+  InterviewRoundEvaluation: 'InterviewRoundEvaluation',
   Answer: 'Answer',
   Evaluation: 'Evaluation',
   Chat: 'Chat',
@@ -421,7 +423,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "profile" | "resume" | "interview" | "question" | "answer" | "evaluation" | "chat" | "chatMessage"
+    modelProps: "user" | "profile" | "resume" | "interview" | "question" | "interviewRound" | "interviewRoundEvaluation" | "answer" | "evaluation" | "chat" | "chatMessage"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -792,6 +794,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.QuestionCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.QuestionCountAggregateOutputType> | number
+        }
+      }
+    }
+    InterviewRound: {
+      payload: Prisma.$InterviewRoundPayload<ExtArgs>
+      fields: Prisma.InterviewRoundFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.InterviewRoundFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewRoundPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.InterviewRoundFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewRoundPayload>
+        }
+        findFirst: {
+          args: Prisma.InterviewRoundFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewRoundPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.InterviewRoundFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewRoundPayload>
+        }
+        findMany: {
+          args: Prisma.InterviewRoundFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewRoundPayload>[]
+        }
+        create: {
+          args: Prisma.InterviewRoundCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewRoundPayload>
+        }
+        createMany: {
+          args: Prisma.InterviewRoundCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.InterviewRoundCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewRoundPayload>[]
+        }
+        delete: {
+          args: Prisma.InterviewRoundDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewRoundPayload>
+        }
+        update: {
+          args: Prisma.InterviewRoundUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewRoundPayload>
+        }
+        deleteMany: {
+          args: Prisma.InterviewRoundDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.InterviewRoundUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.InterviewRoundUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewRoundPayload>[]
+        }
+        upsert: {
+          args: Prisma.InterviewRoundUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewRoundPayload>
+        }
+        aggregate: {
+          args: Prisma.InterviewRoundAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateInterviewRound>
+        }
+        groupBy: {
+          args: Prisma.InterviewRoundGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.InterviewRoundGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.InterviewRoundCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.InterviewRoundCountAggregateOutputType> | number
+        }
+      }
+    }
+    InterviewRoundEvaluation: {
+      payload: Prisma.$InterviewRoundEvaluationPayload<ExtArgs>
+      fields: Prisma.InterviewRoundEvaluationFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.InterviewRoundEvaluationFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewRoundEvaluationPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.InterviewRoundEvaluationFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewRoundEvaluationPayload>
+        }
+        findFirst: {
+          args: Prisma.InterviewRoundEvaluationFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewRoundEvaluationPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.InterviewRoundEvaluationFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewRoundEvaluationPayload>
+        }
+        findMany: {
+          args: Prisma.InterviewRoundEvaluationFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewRoundEvaluationPayload>[]
+        }
+        create: {
+          args: Prisma.InterviewRoundEvaluationCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewRoundEvaluationPayload>
+        }
+        createMany: {
+          args: Prisma.InterviewRoundEvaluationCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.InterviewRoundEvaluationCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewRoundEvaluationPayload>[]
+        }
+        delete: {
+          args: Prisma.InterviewRoundEvaluationDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewRoundEvaluationPayload>
+        }
+        update: {
+          args: Prisma.InterviewRoundEvaluationUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewRoundEvaluationPayload>
+        }
+        deleteMany: {
+          args: Prisma.InterviewRoundEvaluationDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.InterviewRoundEvaluationUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.InterviewRoundEvaluationUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewRoundEvaluationPayload>[]
+        }
+        upsert: {
+          args: Prisma.InterviewRoundEvaluationUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$InterviewRoundEvaluationPayload>
+        }
+        aggregate: {
+          args: Prisma.InterviewRoundEvaluationAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateInterviewRoundEvaluation>
+        }
+        groupBy: {
+          args: Prisma.InterviewRoundEvaluationGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.InterviewRoundEvaluationGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.InterviewRoundEvaluationCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.InterviewRoundEvaluationCountAggregateOutputType> | number
         }
       }
     }
@@ -1176,6 +1326,8 @@ export const InterviewScalarFieldEnum = {
   role: 'role',
   difficulty: 'difficulty',
   language: 'language',
+  experienceLevel: 'experienceLevel',
+  interviewStyle: 'interviewStyle',
   status: 'status',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -1187,8 +1339,12 @@ export type InterviewScalarFieldEnum = (typeof InterviewScalarFieldEnum)[keyof t
 export const QuestionScalarFieldEnum = {
   id: 'id',
   interviewId: 'interviewId',
+  roundId: 'roundId',
+  parentQuestionId: 'parentQuestionId',
   questionText: 'questionText',
   questionType: 'questionType',
+  choices: 'choices',
+  correctOptionIndex: 'correctOptionIndex',
   order: 'order',
   createdAt: 'createdAt'
 } as const
@@ -1196,11 +1352,45 @@ export const QuestionScalarFieldEnum = {
 export type QuestionScalarFieldEnum = (typeof QuestionScalarFieldEnum)[keyof typeof QuestionScalarFieldEnum]
 
 
+export const InterviewRoundScalarFieldEnum = {
+  id: 'id',
+  interviewId: 'interviewId',
+  roundType: 'roundType',
+  title: 'title',
+  order: 'order',
+  durationSeconds: 'durationSeconds',
+  status: 'status',
+  startedAt: 'startedAt',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type InterviewRoundScalarFieldEnum = (typeof InterviewRoundScalarFieldEnum)[keyof typeof InterviewRoundScalarFieldEnum]
+
+
+export const InterviewRoundEvaluationScalarFieldEnum = {
+  id: 'id',
+  roundId: 'roundId',
+  overallScore: 'overallScore',
+  details: 'details',
+  feedback: 'feedback',
+  strengths: 'strengths',
+  weaknesses: 'weaknesses',
+  createdAt: 'createdAt'
+} as const
+
+export type InterviewRoundEvaluationScalarFieldEnum = (typeof InterviewRoundEvaluationScalarFieldEnum)[keyof typeof InterviewRoundEvaluationScalarFieldEnum]
+
+
 export const AnswerScalarFieldEnum = {
   id: 'id',
   questionId: 'questionId',
   answerText: 'answerText',
   audioUrl: 'audioUrl',
+  codeLanguage: 'codeLanguage',
+  submittedCode: 'submittedCode',
+  submittedAt: 'submittedAt',
   createdAt: 'createdAt'
 } as const
 
@@ -1253,6 +1443,14 @@ export const SortOrder = {
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
 
 
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
 export const QueryMode = {
   default: 'default',
   insensitive: 'insensitive'
@@ -1267,6 +1465,15 @@ export const NullsOrder = {
 } as const
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull
+} as const
+
+export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
 
 
 
@@ -1318,6 +1525,20 @@ export type ListEnumInterviewStatusFieldRefInput<$PrismaModel> = FieldRefInputTy
 
 
 /**
+ * Reference to a field of type 'Json'
+ */
+export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
+    
+
+
+/**
+ * Reference to a field of type 'QueryMode'
+ */
+export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
+    
+
+
+/**
  * Reference to a field of type 'Int'
  */
 export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
@@ -1328,6 +1549,34 @@ export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'In
  * Reference to a field of type 'Int[]'
  */
 export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+/**
+ * Reference to a field of type 'InterviewRoundType'
+ */
+export type EnumInterviewRoundTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'InterviewRoundType'>
+    
+
+
+/**
+ * Reference to a field of type 'InterviewRoundType[]'
+ */
+export type ListEnumInterviewRoundTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'InterviewRoundType[]'>
+    
+
+
+/**
+ * Reference to a field of type 'InterviewRoundStatus'
+ */
+export type EnumInterviewRoundStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'InterviewRoundStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'InterviewRoundStatus[]'
+ */
+export type ListEnumInterviewRoundStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'InterviewRoundStatus[]'>
     
 
 
@@ -1514,6 +1763,8 @@ export type GlobalOmitConfig = {
   resume?: Prisma.ResumeOmit
   interview?: Prisma.InterviewOmit
   question?: Prisma.QuestionOmit
+  interviewRound?: Prisma.InterviewRoundOmit
+  interviewRoundEvaluation?: Prisma.InterviewRoundEvaluationOmit
   answer?: Prisma.AnswerOmit
   evaluation?: Prisma.EvaluationOmit
   chat?: Prisma.ChatOmit
