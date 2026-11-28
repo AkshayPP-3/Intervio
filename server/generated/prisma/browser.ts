@@ -43,6 +43,16 @@ export type Interview = Prisma.InterviewModel
  */
 export type Question = Prisma.QuestionModel
 /**
+ * Model InterviewRound
+ * 
+ */
+export type InterviewRound = Prisma.InterviewRoundModel
+/**
+ * Model InterviewRoundEvaluation
+ * 
+ */
+export type InterviewRoundEvaluation = Prisma.InterviewRoundEvaluationModel
+/**
  * Model Answer
  * 
  */
