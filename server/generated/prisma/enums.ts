@@ -18,6 +18,33 @@ export const InterviewStatus = {
 export type InterviewStatus = (typeof InterviewStatus)[keyof typeof InterviewStatus]
 
 
+export const InterviewRoundType = {
+  APTITUDE: 'APTITUDE',
+  TECHNICAL_MCQ: 'TECHNICAL_MCQ',
+  CODING: 'CODING',
+  CORE_TECHNICAL: 'CORE_TECHNICAL',
+  PROJECTS_RESUME: 'PROJECTS_RESUME',
+  SYSTEM_DESIGN: 'SYSTEM_DESIGN',
+  SQL_DATABASE: 'SQL_DATABASE',
+  DEBUGGING_CODE_REVIEW: 'DEBUGGING_CODE_REVIEW',
+  HR_BEHAVIORAL: 'HR_BEHAVIORAL',
+  COMMUNICATION_MANAGERIAL: 'COMMUNICATION_MANAGERIAL',
+  SPECIALIZED: 'SPECIALIZED'
+} as const
+
+export type InterviewRoundType = (typeof InterviewRoundType)[keyof typeof InterviewRoundType]
+
+
+export const InterviewRoundStatus = {
+  PENDING: 'PENDING',
+  IN_PROGRESS: 'IN_PROGRESS',
+  COMPLETED: 'COMPLETED',
+  SKIPPED: 'SKIPPED'
+} as const
+
+export type InterviewRoundStatus = (typeof InterviewRoundStatus)[keyof typeof InterviewRoundStatus]
+
+
 export const ChatRole = {
   USER: 'USER',
   ASSISTANT: 'ASSISTANT'
