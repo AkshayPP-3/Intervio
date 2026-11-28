@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-type CamState = 'starting' | 'on' | 'off' | 'denied' | 'unsupported' | 'error'
+type CamState = 'starting' | 'on' | 'off' | 'denied' | 'unsupported' | 'unavailable' | 'error'
 
 type Props = {
   status: 'speaking' | 'listening' | 'idle'
   subtitle?: string | null
   subtitleLabel?: string
+  autoStart?: boolean
 }
 
 const MESSAGES: Record<Exclude<CamState, 'on'>, string> = {
@@ -13,6 +14,7 @@ const MESSAGES: Record<Exclude<CamState, 'on'>, string> = {
   off: 'Camera is off',
   denied: 'Camera access is blocked. Allow it in your browser, then press “Turn on camera”.',
   unsupported: 'Camera is not available in this browser or on this connection (HTTPS is required).',
+  unavailable: 'No camera was found on this device.',
   error: 'Could not start the camera. It may be in use by another app.',
 }
 
@@ -20,12 +22,12 @@ const cameraSupported = () =>
   typeof navigator !== 'undefined' && typeof navigator.mediaDevices?.getUserMedia === 'function'
 
 /** Self-view only. Nothing from the camera is recorded or uploaded. */
-export function CameraPanel({ status, subtitle, subtitleLabel = 'Subtitles · English' }: Props) {
+export function CameraPanel({ status, subtitle, subtitleLabel = 'Subtitles · English', autoStart = true }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const attemptRef = useRef(0)
   const [state, setState] = useState<CamState>(() =>
-    cameraSupported() ? 'starting' : 'unsupported',
+    cameraSupported() ? (autoStart ? 'starting' : 'off') : 'unsupported',
   )
 
   const stop = useCallback(() => {
@@ -49,17 +51,19 @@ export function CameraPanel({ status, subtitle, subtitleLabel = 'Subtitles · En
       setState('on')
     } catch (e) {
       if (attempt !== attemptRef.current) return
-      setState(e instanceof DOMException && e.name === 'NotAllowedError' ? 'denied' : 'error')
+      if (e instanceof DOMException && e.name === 'NotAllowedError') setState('denied')
+      else if (e instanceof DOMException && e.name === 'NotFoundError') setState('unavailable')
+      else setState('error')
     }
   }, [])
 
   useEffect(() => {
-    const t = setTimeout(() => void start(), 0)
+    const t = autoStart ? setTimeout(() => void start(), 0) : null
     return () => {
-      clearTimeout(t)
+      if (t !== null) clearTimeout(t)
       stop()
     }
-  }, [start, stop])
+  }, [autoStart, start, stop])
 
   function toggle() {
     if (state === 'on') {
