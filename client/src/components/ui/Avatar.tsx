@@ -5,13 +5,13 @@ type AvatarProps = {
   size?: 'sm' | 'md' | 'lg'
 }
 
-const SIZES = { sm: 'size-8 text-xs', md: 'size-10 text-sm', lg: 'size-16 text-xl' }
+const SIZES = { sm: 'size-9 text-xs', md: 'size-10 text-sm', lg: 'size-16 text-xl' }
 
 export function Avatar({ name, size = 'sm' }: AvatarProps) {
   return (
     <span
       aria-hidden="true"
-      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-blue-500 font-semibold text-white ${SIZES[size]}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full border border-indigo-200/80 bg-indigo-50 font-semibold text-indigo-700 ${SIZES[size]}`}
     >
       {initials(name)}
     </span>
