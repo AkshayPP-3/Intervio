@@ -14,12 +14,14 @@ export function AuthLayout() {
   if (status === 'authenticated') return <Navigate to={from ?? '/dashboard'} replace />
 
   return (
-    <main className="flex min-h-screen flex-col bg-[#071020] text-slate-100">
+    <main className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
       <div className="flex flex-1 items-center justify-center p-4">
         <div className="w-full max-w-sm">
-          <h1 className="mb-1 text-center text-xl font-bold text-white">{APP_NAME}</h1>
-          <p className="mb-5 text-center text-xs text-slate-400">AI mock interviews in your own language</p>
-          <div className="rounded-lg border border-slate-800 bg-slate-800/90 p-5">
+          <div className="mb-6 text-center">
+            <h1 className="text-2xl font-bold tracking-tight text-indigo-700">{APP_NAME}</h1>
+            <p className="mt-1 text-xs text-slate-500">AI mock interviews in your own language</p>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <Outlet />
           </div>
         </div>
