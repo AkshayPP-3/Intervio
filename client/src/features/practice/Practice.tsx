@@ -315,9 +315,11 @@ export function Practice() {
             <textarea
               id="practice-answer"
               value={answers[currentQuestion.id] ?? ''}
-              onChange={(event) =>
-                setAnswers((previous) => ({ ...previous, [currentQuestion.id]: event.currentTarget.value }))
-              }
+              onChange={(event) => {
+                const questionId = currentQuestion.id
+                const answer = event.currentTarget.value
+                setAnswers((previous) => ({ ...previous, [questionId]: answer }))
+              }}
               maxLength={5000}
               rows={7}
               placeholder="Write your answer here. Leave blank if unsure—ideal answers appear after submitting."
