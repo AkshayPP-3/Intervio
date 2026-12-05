@@ -155,8 +155,8 @@ export function Practice() {
                   >
                     <span aria-hidden="true" className="text-base">{item.icon}</span>
                     <span className="min-w-0 flex-1">
-                      <span className={`block break-words text-xs ${active ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>
-                      <span className="mt-0.5 block whitespace-normal break-words text-[11px] leading-4 text-slate-500">
+                      <span className={`block wrap-break-words text-xs ${active ? 'font-semibold' : 'font-medium'}`}>{item.label}</span>
+                      <span className="mt-0.5 block whitespace-normal wrap-break-words text-[11px] leading-4 text-slate-500">
                         {item.description}
                       </span>
                     </span>
