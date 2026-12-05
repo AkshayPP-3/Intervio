@@ -24,12 +24,12 @@ class ErrorBoundary extends Component<{ children: ReactNode }, BoundaryState> {
   render() {
     if (!this.state.error) return this.props.children
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950 p-6 text-slate-100">
-        <div className="max-w-sm rounded-xl border border-slate-700 bg-slate-800 p-6 text-center">
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6 text-slate-900">
+        <div className="max-w-sm rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-xs">
           <h1 className="text-lg font-bold">Something went wrong</h1>
-          <p className="mt-2 text-sm text-slate-400">{this.state.error.message}</p>
+          <p className="mt-2 text-xs text-slate-500">{this.state.error.message}</p>
           <button
-            className="mt-4 h-9 rounded-md bg-blue-500 px-4 text-sm font-semibold text-white hover:bg-blue-400"
+            className="mt-4 h-9 rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white hover:bg-indigo-700"
             onClick={() => window.location.reload()}
           >
             Reload page
