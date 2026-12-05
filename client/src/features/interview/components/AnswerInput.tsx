@@ -10,14 +10,18 @@ type Props = {
   sttSupported: boolean
   sttError: string | null
   language: string
-  speakSeconds: number
   maxLength: number
   onMicToggle: () => void
   onClear: () => void
   onShortcutSubmit: () => void
+  onPrevious?: () => void
+  canPrevious?: boolean
+  onSkip?: () => void
+  onSubmit?: () => void
+  saving?: boolean
+  isLast?: boolean
+  showActions?: boolean
 }
-
-const FILLERS = /\b(um+|uh+|erm|like|basically|actually|you know|kind of|sort of)\b/gi
 
 export function AnswerInput({
   value,
@@ -29,55 +33,54 @@ export function AnswerInput({
   sttSupported,
   sttError,
   language,
-  speakSeconds,
   maxLength,
   onMicToggle,
   onClear,
   onShortcutSubmit,
+  onPrevious,
+  canPrevious = false,
+  onSkip,
+  onSubmit,
+  saving = false,
+  isLast = false,
+  showActions = true,
 }: Props) {
-  const stats = useMemo(() => {
-    const words = value.trim() ? value.trim().split(/\s+/).length : 0
-    const fillers = (value.match(FILLERS) ?? []).length
-    const wpm = speakSeconds >= 8 ? Math.round(words / (speakSeconds / 60)) : null
-    return { words, fillers, wpm }
-  }, [value, speakSeconds])
+  const words = useMemo(() => (value.trim() ? value.trim().split(/\s+/).length : 0), [value])
+
+  const tipText =
+    !readOnly && words > 0 && words < 12
+      ? 'Short answers usually score lower. Try adding a real example or outcome.'
+      : 'Tip: explain your reasoning clearly and include a concrete example.'
 
   return (
-    <section className="rounded-xl border border-slate-700 bg-slate-800 p-5">
+    <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-bold text-white">{readOnly ? 'Your saved answer' : 'Your answer'}</h3>
-        {!readOnly && (
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={onMicToggle}
-              disabled={!sttSupported}
-              aria-pressed={listening}
-              className={`h-8 rounded-md px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
-                listening ? 'bg-red-500 text-white hover:bg-red-400' : 'bg-blue-500 text-white hover:bg-blue-400'
-              }`}
-            >
-              {listening ? 'Stop speaking' : 'Start speaking'}
-            </button>
-            <button
-              type="button"
-              onClick={onClear}
-              disabled={!value}
-              className="h-8 rounded-md bg-slate-700 px-3 text-xs text-slate-200 hover:bg-slate-600 disabled:opacity-40"
-            >
-              Clear
-            </button>
-          </div>
+        <div className="flex items-center gap-2">
+          <h3 className="text-sm font-semibold text-slate-900">{readOnly ? 'Your saved answer' : 'Your answer'}</h3>
+          {!readOnly && (
+            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600">
+              {language}
+            </span>
+          )}
+        </div>
+        {!readOnly && value && (
+          <button
+            type="button"
+            onClick={onClear}
+            className="text-xs font-medium text-slate-400 transition hover:text-slate-700"
+          >
+            Clear
+          </button>
         )}
       </div>
 
       {!sttSupported && !readOnly && (
-        <p className="mt-3 rounded-md bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-          Voice input is not supported in this browser. Use Chrome or Edge, or type your answer below.
+        <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          Voice input is unavailable in this browser. Type your answer below.
         </p>
       )}
       {sttError && (
-        <p role="alert" className="mt-3 rounded-md bg-red-500/10 px-3 py-2 text-xs text-red-300">
+        <p role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
           {sttError}
         </p>
       )}
@@ -97,42 +100,76 @@ export function AnswerInput({
         placeholder={
           readOnly
             ? ''
-            : sttSupported
-              ? `Press “Start speaking” and answer in ${language} (or English), or type here. Intervio understands Indian languages and replies in English.`
-              : `Type your answer here in ${language} or English.`
+            : `Type or speak your answer here${language !== 'English' ? ` (English or ${language})` : ''}`
         }
-        className="mt-3 h-44 w-full resize-y rounded-lg border border-slate-600 bg-slate-900 p-3 text-sm leading-6 text-slate-100 outline-none placeholder:text-slate-500 read-only:opacity-80 focus:border-blue-400"
+        className="mt-3 h-44 w-full resize-y rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 text-sm leading-6 text-slate-900 outline-none transition placeholder:text-slate-400 read-only:bg-slate-50 read-only:text-slate-700 focus:border-indigo-500 focus:bg-white"
       />
 
       {listening && (
-        <p className="mt-2 flex items-center gap-2 text-xs text-red-300">
-          <span className="size-2 animate-pulse rounded-full bg-red-400" />
-          Listening ({language})… {interim && <span className="italic text-slate-300">{interim}</span>}
+        <p className="mt-2.5 flex items-center gap-2 text-xs font-medium text-red-600">
+          <span className="size-2 animate-pulse rounded-full bg-red-500" />
+          Listening ({language})… {interim && <span className="font-normal italic text-slate-600">{interim}</span>}
         </p>
       )}
       {!listening && transcribing && (
-        <p className="mt-2 flex items-center gap-2 text-xs text-blue-300">
-          <span className="size-2 animate-pulse rounded-full bg-blue-400" />
-          Refining {language} speech transcript with Sarvam AI…
+        <p className="mt-2.5 flex items-center gap-2 text-xs font-medium text-indigo-600">
+          <span className="size-2 animate-pulse rounded-full bg-indigo-500" />
+          Refining {language} speech transcript…
         </p>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-400">
-        <span>
-          <b className="text-slate-200">{stats.words}</b> words
-        </span>
-        <span>
-          <b className={stats.fillers > 3 ? 'text-amber-300' : 'text-slate-200'}>{stats.fillers}</b> filler words
-        </span>
-        <span>
-          <b className="text-slate-200">{stats.wpm ?? '–'}</b> words/min
-        </span>
-        <span className="ml-auto">
-          {value.length}/{maxLength}
-        </span>
-      </div>
-      {!readOnly && stats.words > 0 && stats.words < 15 && (
-        <p className="mt-2 text-xs text-amber-300">Short answers usually score lower. Add an example or a result.</p>
+      {!readOnly && (
+        <div className="mt-3 rounded-xl border border-amber-200/70 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-800">
+          {tipText}
+        </div>
+      )}
+
+      {showActions && !readOnly && (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {canPrevious && onPrevious && (
+            <button
+              type="button"
+              onClick={onPrevious}
+              disabled={saving}
+              className="h-10 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+            >
+              Previous
+            </button>
+          )}
+          {onSkip && (
+            <button
+              type="button"
+              onClick={onSkip}
+              disabled={saving}
+              className="h-10 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+            >
+              Skip
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onMicToggle}
+            disabled={!sttSupported}
+            aria-pressed={listening}
+            className={`h-10 rounded-xl border px-4 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+              listening
+                ? 'border-red-300 bg-red-50 text-red-700 hover:bg-red-100'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            {listening ? 'Stop mic' : 'Speak'}
+          </button>
+          {onSubmit && (
+            <button
+              type="button"
+              onClick={onSubmit}
+              disabled={saving || !value.trim()}
+              className="ml-auto h-10 flex-1 rounded-xl bg-indigo-600 px-5 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-initial"
+            >
+              {saving ? 'Reviewing…' : isLast ? 'Submit & finish' : 'Submit answer'}
+            </button>
+          )}
+        </div>
       )}
     </section>
   )
