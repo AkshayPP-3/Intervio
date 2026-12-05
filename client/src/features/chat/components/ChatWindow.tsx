@@ -32,14 +32,14 @@ export function ChatWindow(p: ChatWindowProps) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4" aria-live="polite">
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-5" aria-live="polite">
         {p.loading && <p className="text-xs text-slate-400">Loading messages…</p>}
 
         {!p.loading && p.messages.length === 0 && (
-          <div className="mx-auto mt-6 max-w-md text-center">
-            <h2 className="text-sm font-bold text-white">Ask anything about interview preparation</h2>
-            <p className="mt-1 text-xs text-slate-400">
-              Resumes, interview questions, salary talks or how to handle nerves.
+          <div className="mx-auto mt-8 max-w-md text-center">
+            <h2 className="text-sm font-bold text-slate-900">Ask anything about interview preparation</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Resumes, technical questions, salary talks or handling interview nerves.
             </p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               {SUGGESTIONS.map((s) => (
@@ -47,7 +47,7 @@ export function ChatWindow(p: ChatWindowProps) {
                   key={s}
                   onClick={() => p.onSend(s)}
                   disabled={p.sending}
-                  className="rounded-full border border-slate-700 bg-slate-800 px-3 py-1.5 text-[11px] text-slate-200 transition hover:border-blue-400 disabled:opacity-50"
+                  className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-medium text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-50"
                 >
                   {s}
                 </button>
@@ -69,7 +69,7 @@ export function ChatWindow(p: ChatWindowProps) {
 
         {p.sending && (
           <div className="flex justify-start">
-            <div className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs text-slate-400">
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-500">
               Intervio is thinking…
             </div>
           </div>
@@ -77,16 +77,16 @@ export function ChatWindow(p: ChatWindowProps) {
         <div ref={endRef} />
       </div>
 
-      <div className="border-t border-slate-800 p-3">
+      <div className="border-t border-slate-100 p-4">
         {p.error && (
-          <p role="alert" className="mb-2 rounded-md bg-red-500/10 px-3 py-2 text-xs text-red-300">
+          <p role="alert" className="mb-2.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
             {p.error}
           </p>
         )}
         {p.listening && (
-          <p className="mb-2 flex items-center gap-2 text-[11px] text-red-300">
-            <span className="size-2 animate-pulse rounded-full bg-red-400" />
-            Listening… <span className="italic text-slate-300">{p.interim}</span>
+          <p className="mb-2 flex items-center gap-2 text-[11px] font-medium text-red-600">
+            <span className="size-2 animate-pulse rounded-full bg-red-500" />
+            Listening… <span className="font-normal italic text-slate-600">{p.interim}</span>
           </p>
         )}
         <div className="flex items-end gap-2">
@@ -102,8 +102,8 @@ export function ChatWindow(p: ChatWindowProps) {
                 p.onSend(p.draft)
               }
             }}
-            placeholder="Message Intervio… (Enter to send, Shift+Enter for a new line)"
-            className="min-h-44px flex-1 resize-none rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-100 outline-none placeholder:text-slate-500 focus:border-blue-400"
+            placeholder="Message Intervio… (Enter to send)"
+            className="min-h-11 flex-1 resize-none rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-xs text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white"
           />
           <Button
             variant={p.listening ? 'danger' : 'secondary'}
