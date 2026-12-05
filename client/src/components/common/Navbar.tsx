@@ -46,11 +46,11 @@ function SearchBox() {
   }
 
   return (
-    <div ref={ref} className="relative w-full max-w-sm">
+    <div ref={ref} className="relative w-full max-w-md">
       <input
         aria-label="Search pages"
         value={query}
-        placeholder="Search pages, e.g. resume, coding, report"
+        placeholder="Search pages, e.g. resume, report"
         onFocus={() => setOpen(true)}
         onChange={(e) => {
           setQuery(e.target.value)
@@ -67,22 +67,22 @@ function SearchBox() {
           } else if (e.key === 'Enter' && results[active]) go(results[active].path)
           else if (e.key === 'Escape') setOpen(false)
         }}
-        className="h-8 w-full rounded-md border border-slate-800 bg-slate-800/70 px-3 text-xs text-slate-200 outline-none placeholder:text-slate-500 focus:border-blue-400"
+        className="h-9 w-full rounded-xl border border-slate-200/80 bg-slate-100/80 px-3.5 text-xs text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:bg-white"
       />
       {open && (
-        <ul className="absolute left-0 right-0 top-10 z-30 overflow-hidden rounded-lg border border-slate-700 bg-slate-900 shadow-xl">
-          {results.length === 0 && <li className="px-3 py-2 text-xs text-slate-400">No pages match “{query}”</li>}
+        <ul className="absolute left-0 right-0 top-11 z-30 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+          {results.length === 0 && <li className="px-3.5 py-2.5 text-xs text-slate-500">No pages match “{query}”</li>}
           {results.map((p, i) => (
             <li key={p.path}>
               <button
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => go(p.path)}
-                className={`flex w-full items-center justify-between px-3 py-2 text-left text-xs ${
-                  i === active ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800'
+                className={`flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs ${
+                  i === active ? 'bg-indigo-50 font-medium text-indigo-700' : 'text-slate-700 hover:bg-slate-50'
                 }`}
               >
                 {p.name}
-                <span className="text-[10px] text-slate-500">{p.path}</span>
+                <span className="text-[11px] text-slate-400">{p.path}</span>
               </button>
             </li>
           ))}
@@ -120,20 +120,20 @@ function Notifications() {
         aria-label="Notifications"
         aria-expanded={open}
         onClick={() => void toggle()}
-        className="relative flex size-8 items-center justify-center rounded-full bg-slate-800 text-slate-300 hover:bg-slate-700"
+        className="relative flex size-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 hover:text-slate-800"
       >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
           <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
           <path d="M10 21h4" />
         </svg>
-        {items && items.length > 0 && <span className="absolute right-1 top-1 size-2 rounded-full bg-blue-400" />}
+        {items && items.length > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-indigo-600" />}
       </button>
       {open && (
-        <div className="absolute right-0 top-10 z-30 w-72 rounded-lg border border-slate-700 bg-slate-900 p-3 shadow-xl">
-          <p className="text-xs font-semibold text-white">Notifications</p>
-          {error && <p className="mt-2 text-xs text-red-300">{error}</p>}
-          {!error && items === null && <p className="mt-2 text-xs text-slate-400">Loading…</p>}
-          {!error && items && items.length === 0 && <p className="mt-2 text-xs text-slate-400">You are all caught up.</p>}
+        <div className="absolute right-0 top-11 z-30 w-72 rounded-xl border border-slate-200 bg-white p-3.5 shadow-lg">
+          <p className="text-xs font-semibold text-slate-900">Notifications</p>
+          {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+          {!error && items === null && <p className="mt-2 text-xs text-slate-500">Loading…</p>}
+          {!error && items && items.length === 0 && <p className="mt-2 text-xs text-slate-500">You are all caught up.</p>}
           {!error &&
             items?.map((i) => (
               <button
@@ -142,11 +142,11 @@ function Notifications() {
                   setOpen(false)
                   navigate(`/interviews/${i.id}`)
                 }}
-                className="mt-2 block w-full rounded-md bg-slate-800 px-3 py-2 text-left text-xs text-slate-200 hover:bg-slate-700"
+                className="mt-2 block w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-left text-xs transition hover:bg-indigo-50/60"
               >
-                <span className="font-medium text-white">{i.title}</span>
+                <span className="font-semibold text-slate-900">{i.title}</span>
                 <br />
-                <span className="text-amber-300">Unfinished. Tap to continue.</span>
+                <span className="text-amber-700">Unfinished. Tap to continue.</span>
               </button>
             ))}
         </div>
@@ -169,17 +169,17 @@ function ProfileMenu() {
         <Avatar name={user?.name} />
       </button>
       {open && (
-        <div className="absolute right-0 top-10 z-30 w-56 rounded-lg border border-slate-700 bg-slate-900 p-2 shadow-xl">
-          <div className="px-2 py-2">
-            <p className="truncate text-xs font-semibold text-white">{user?.name ?? 'Signed in'}</p>
-            <p className="truncate text-[11px] text-slate-400">{user?.email}</p>
+        <div className="absolute right-0 top-11 z-30 w-56 rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
+          <div className="border-b border-slate-100 px-2.5 py-2">
+            <p className="truncate text-xs font-semibold text-slate-900">{user?.name ?? 'Signed in'}</p>
+            <p className="truncate text-[11px] text-slate-500">{user?.email}</p>
           </div>
           <button
             onClick={() => {
               setOpen(false)
               navigate('/settings')
             }}
-            className="block w-full rounded-md px-2 py-2 text-left text-xs text-slate-200 hover:bg-slate-800"
+            className="mt-1 block w-full rounded-lg px-2.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100"
           >
             Settings
           </button>
@@ -188,7 +188,7 @@ function ProfileMenu() {
               setOpen(false)
               logout()
             }}
-            className="block w-full rounded-md px-2 py-2 text-left text-xs text-red-300 hover:bg-slate-800"
+            className="block w-full rounded-lg px-2.5 py-2 text-left text-xs font-medium text-red-600 hover:bg-red-50"
           >
             Sign out
           </button>
@@ -198,11 +198,27 @@ function ProfileMenu() {
   )
 }
 
-export function Navbar() {
+type NavbarProps = {
+  onOpenMenu?: () => void
+}
+
+export function Navbar({ onOpenMenu }: NavbarProps) {
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-slate-800 bg-slate-900 px-4">
+    <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-slate-200 bg-white px-4 md:px-6">
+      {onOpenMenu && (
+        <button
+          type="button"
+          onClick={onOpenMenu}
+          aria-label="Open menu"
+          className="flex size-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 md:hidden"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      )}
       <SearchBox />
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex items-center gap-2.5">
         <Notifications />
         <ProfileMenu />
       </div>
