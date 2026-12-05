@@ -7,7 +7,7 @@ export function CreateInterview() {
   const [params] = useSearchParams()
   const role = params.get('role') ?? undefined
   return (
-    <div className="min-h-[calc(100vh-56px)] bg-[#071020] px-4 py-4 md:px-5">
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 md:px-6">
       <PageHeader title="New interview" description="Pick a stream, difficulty and language. Intervio writes the questions." />
       <InterviewSetup {...(role ? { initialRole: role } : {})} />
     </div>
