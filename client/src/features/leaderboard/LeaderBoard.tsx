@@ -6,6 +6,7 @@ import { Card } from '../../components/ui/Card'
 import { Loader } from '../../components/ui/Loader'
 import { errorMessage } from '../../services/api'
 import { average, formatDate, pct } from '../../utils/helpers'
+import { StatsCard } from '../dashboard/components/StatsCard'
 import { listReports } from '../evaluation/evaluation.service'
 import type { Report } from '../evaluation/evaluation.service'
 
@@ -22,10 +23,7 @@ function currentStreak(reports: Report[]): number {
   return streak
 }
 
-/**
- * Personal leaderboard: your best attempts ranked by score.
- * A ranking against other users needs a server endpoint that does not exist yet.
- */
+/** Personal leaderboard: your best attempts ranked by score. */
 export function Leaderboard() {
   const navigate = useNavigate()
   const [reports, setReports] = useState<Report[] | null>(null)
@@ -52,7 +50,9 @@ export function Leaderboard() {
       .sort((a, b) => (b.evaluation.overallScore ?? 0) - (a.evaluation.overallScore ?? 0))
     const best = ranked[0]?.evaluation.overallScore ?? null
     const byRole = new Map<string, number[]>()
-    ranked.forEach((r) => byRole.set(r.interview.role, [...(byRole.get(r.interview.role) ?? []), r.evaluation.overallScore ?? 0]))
+    ranked.forEach((r) =>
+      byRole.set(r.interview.role, [...(byRole.get(r.interview.role) ?? []), r.evaluation.overallScore ?? 0]),
+    )
     const roles = [...byRole.entries()]
       .map(([role, scores]) => ({ role, avg: average(scores) ?? 0, count: scores.length }))
       .sort((a, b) => b.avg - a.avg)
@@ -72,12 +72,12 @@ export function Leaderboard() {
     }
   }, [reports])
 
-  const page = 'min-h-[calc(100vh-56px)] bg-[#071020] px-4 py-4 md:px-5'
+  const page = 'mx-auto w-full max-w-6xl px-4 py-6 md:px-6'
   if (error) {
     return (
       <div className={page}>
         <PageHeader title="Leaderboard" />
-        <p role="alert" className="rounded-md bg-red-500/10 px-3 py-2 text-xs text-red-300">
+        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
           {error}
         </p>
       </div>
@@ -94,47 +94,40 @@ export function Leaderboard() {
 
   return (
     <div className={page}>
-      <PageHeader title="Leaderboard" description="Your personal bests, ranked by score. Rankings against other users are not available yet." />
+      <PageHeader title="Leaderboard" description="Your personal bests, ranked by score." />
 
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {[
-          ['Best score', pct(stats.best)],
-          ['Average score', pct(stats.avg)],
-          ['Finished interviews', String(reports.length)],
-          ['Day streak', String(stats.streak)],
-        ].map(([title, value]) => (
-          <div key={title} className="min-h-86px rounded-lg border border-slate-800/90 bg-slate-800/95 px-3 py-3">
-            <p className="text-[11px] text-slate-300">{title}</p>
-            <p className="mt-2 text-[21px] leading-none font-bold text-white">{value}</p>
-          </div>
-        ))}
+      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <StatsCard title="Best score" value={pct(stats.best)} tone="indigo" />
+        <StatsCard title="Average score" value={pct(stats.avg)} tone="teal" />
+        <StatsCard title="Finished interviews" value={reports.length} />
+        <StatsCard title="Day streak" value={stats.streak} />
       </div>
 
-      <div className="mt-3 grid gap-3 xl:grid-cols-3">
+      <div className="mt-4 grid gap-4 xl:grid-cols-3">
         <Card title="Your top attempts" className="xl:col-span-2">
           {stats.ranked.length === 0 ? (
             <div>
-              <p className="text-xs text-slate-400">Finish an interview to get ranked.</p>
+              <p className="text-xs text-slate-500">Finish an interview to get ranked.</p>
               <Button className="mt-3" size="sm" onClick={() => navigate('/interviews')}>
                 Start an interview
               </Button>
             </div>
           ) : (
-            <ol>
+            <ol className="divide-y divide-slate-100">
               {stats.ranked.slice(0, 10).map((r, i) => (
-                <li key={r.interview.id} className="border-b border-slate-700 last:border-0">
+                <li key={r.interview.id}>
                   <button
                     onClick={() => navigate(`/reports/${r.interview.id}`)}
-                    className="flex w-full items-center gap-3 rounded-md px-1 py-2.5 text-left hover:bg-slate-700/40"
+                    className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition hover:bg-slate-50"
                   >
                     <span className="w-6 text-sm font-bold text-slate-400">{i + 1}</span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs font-semibold text-white">{r.interview.title}</span>
-                      <span className="block truncate text-[11px] text-slate-400">
+                      <span className="block truncate text-xs font-semibold text-slate-900">{r.interview.title}</span>
+                      <span className="block truncate text-[11px] text-slate-500">
                         {r.interview.role} · {formatDate(r.interview.createdAt)}
                       </span>
                     </span>
-                    <span className="text-sm font-bold text-blue-300">{pct(r.evaluation.overallScore)}</span>
+                    <span className="text-sm font-bold text-indigo-600">{pct(r.evaluation.overallScore)}</span>
                   </button>
                 </li>
               ))}
@@ -142,15 +135,17 @@ export function Leaderboard() {
           )}
         </Card>
 
-        <div className="grid content-start gap-3">
+        <div className="grid content-start gap-4">
           <Card title="Badges">
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {stats.badges.map((b) => (
                 <span
                   key={b.name}
                   title={b.earned ? 'Earned' : 'Not earned yet'}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${
-                    b.earned ? 'bg-blue-500/20 text-blue-200' : 'bg-slate-700/50 text-slate-500'
+                  className={`rounded-full px-3 py-1 text-[11px] font-medium ${
+                    b.earned
+                      ? 'border border-emerald-200 bg-emerald-50 text-teal-700'
+                      : 'bg-slate-100 text-slate-400'
                   }`}
                 >
                   {b.name}
@@ -160,21 +155,23 @@ export function Leaderboard() {
           </Card>
           <Card title="Best by topic">
             {stats.roles.length === 0 ? (
-              <p className="text-xs text-slate-400">Nothing to compare yet.</p>
+              <p className="text-xs text-slate-500">Nothing to compare yet.</p>
             ) : (
-              stats.roles.slice(0, 6).map((r) => (
-                <div key={r.role} className="mb-2.5">
-                  <div className="flex justify-between text-xs">
-                    <span className="truncate text-slate-200">{r.role}</span>
-                    <span className="text-slate-300">
-                      {pct(r.avg)} · {r.count}
-                    </span>
+              <div className="space-y-3">
+                {stats.roles.slice(0, 6).map((r) => (
+                  <div key={r.role}>
+                    <div className="flex justify-between text-xs">
+                      <span className="truncate font-medium text-slate-700">{r.role}</span>
+                      <span className="font-semibold text-slate-700">
+                        {pct(r.avg)} · {r.count}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100">
+                      <div className="h-full rounded-full bg-teal-500" style={{ width: `${Math.min(100, r.avg)}%` }} />
+                    </div>
                   </div>
-                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-700">
-                    <div className="h-full rounded-full bg-blue-400" style={{ width: `${Math.min(100, r.avg)}%` }} />
-                  </div>
-                </div>
-              ))
+                ))}
+              </div>
             )}
           </Card>
         </div>
