@@ -4,7 +4,7 @@ const YEAR = new Date().getFullYear()
 
 export function Footer() {
   return (
-    <footer className="py-4 text-center text-[11px] text-slate-500">
+    <footer className="py-4 text-center text-[11px] text-slate-400">
       © {YEAR} {APP_NAME}. Practise. Improve. Get hired.
     </footer>
   )
