@@ -27,7 +27,7 @@ function readPrefs(): Prefs {
 }
 
 const selectClass =
-  'mt-1 h-9 w-full rounded-md border border-slate-700 bg-slate-900 px-3 text-xs text-slate-100 outline-none focus:border-blue-400'
+  'mt-1.5 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900 outline-none focus:border-indigo-500'
 
 /** Settings: account, profile details, interview defaults and sign out. */
 export function Profile() {
@@ -91,7 +91,6 @@ export function Profile() {
 
   function savePrefs() {
     try {
-      // Merge so the Practice page's own settings (technical role) are kept.
       const current = readPrefs()
       localStorage.setItem(PREFS_KEY, JSON.stringify({ ...current, difficulty: prefs.difficulty, language: prefs.language }))
       setPrefsSaved(true)
@@ -112,33 +111,33 @@ export function Profile() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-56px)] bg-[#071020] px-4 py-4 md:px-5">
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 md:px-6">
       <PageHeader title="Settings" description="Your account, profile and interview defaults." />
 
-      <div className="grid items-start gap-3 xl:grid-cols-2">
+      <div className="grid items-start gap-4 xl:grid-cols-2">
         <Card title="Account">
-          <div className="mb-4 flex items-center gap-3">
+          <div className="mb-4 flex items-center gap-3.5">
             <Avatar name={user?.name} size="lg" />
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-white">{user?.name}</p>
-              <p className="truncate text-xs text-slate-400">{user?.email}</p>
-              {user?.createdAt && <p className="mt-0.5 text-[11px] text-slate-500">Member since {formatDate(user.createdAt)}</p>}
+              <p className="truncate text-sm font-semibold text-slate-900">{user?.name}</p>
+              <p className="truncate text-xs text-slate-500">{user?.email}</p>
+              {user?.createdAt && <p className="mt-0.5 text-[11px] text-slate-400">Member since {formatDate(user.createdAt)}</p>}
             </div>
           </div>
           <form onSubmit={(e) => void saveAccount(e)} noValidate className="space-y-3">
             <Input label="Name" value={name} onChange={(e) => setName(e.target.value)} error={accountErrors.name} autoComplete="name" />
             <Input label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} error={accountErrors.email} autoComplete="email" />
             {accountError && (
-              <p role="alert" className="rounded-md bg-red-500/10 px-3 py-2 text-xs text-red-300">
+              <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-700">
                 {accountError}
               </p>
             )}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 pt-1">
               <Button type="submit" loading={accountBusy}>
                 Save account
               </Button>
               {accountSaved && (
-                <span role="status" className="text-xs text-emerald-300">
+                <span role="status" className="text-xs font-medium text-teal-600">
                   Account updated
                 </span>
               )}
@@ -152,7 +151,7 @@ export function Profile() {
           ) : (
             <>
               {profileError && (
-                <p role="alert" className="mb-3 rounded-md bg-red-500/10 px-3 py-2 text-xs text-red-300">
+                <p role="alert" className="mb-3 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-700">
                   {profileError}
                 </p>
               )}
@@ -162,9 +161,9 @@ export function Profile() {
         </Card>
 
         <Card title="Interview defaults">
-          <p className="mb-3 text-[11px] text-slate-400">Used as the starting difficulty and language on the Practice page.</p>
+          <p className="mb-3 text-xs text-slate-500">Default difficulty and speaking language for new sessions.</p>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-[11px] font-semibold text-slate-300">
+            <label className="text-xs font-semibold text-slate-700">
               Difficulty
               <select
                 className={selectClass}
@@ -179,7 +178,7 @@ export function Profile() {
                 ))}
               </select>
             </label>
-            <label className="text-[11px] font-semibold text-slate-300">
+            <label className="text-xs font-semibold text-slate-700">
               Language
               <select
                 className={selectClass}
@@ -195,10 +194,10 @@ export function Profile() {
               </select>
             </label>
           </div>
-          <div className="mt-3 flex items-center gap-3">
+          <div className="mt-4 flex items-center gap-3">
             <Button onClick={savePrefs}>Save defaults</Button>
             {prefsSaved && (
-              <span role="status" className="text-xs text-emerald-300">
+              <span role="status" className="text-xs font-medium text-teal-600">
                 Saved
               </span>
             )}
@@ -206,15 +205,15 @@ export function Profile() {
         </Card>
 
         <Card title="Session and data">
-          <div className="space-y-3">
+          <div className="space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-slate-300">Remove unsent answer drafts stored in this browser.</p>
+              <p className="text-xs text-slate-600">Remove unsent answer drafts stored in this browser.</p>
               <Button variant="secondary" size="sm" onClick={clearDrafts}>
                 {draftsCleared ? 'Cleared' : 'Clear drafts'}
               </Button>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-700 pt-3">
-              <p className="text-xs text-slate-300">Sign out of Intervio on this device.</p>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3.5">
+              <p className="text-xs text-slate-600">Sign out of Intervio on this device.</p>
               <Button variant="danger" size="sm" onClick={logout}>
                 Sign out
               </Button>
