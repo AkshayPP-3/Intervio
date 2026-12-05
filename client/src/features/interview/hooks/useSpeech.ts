@@ -65,6 +65,8 @@ export function useSpeech(locale: string, onFinalText: (chunk: string) => void, 
   const micStreamRef = useRef<MediaStream | null>(null)
   const chunksRef = useRef<Blob[]>([])
   const hadBrowserFinalRef = useRef(false)
+  const browserRecognitionUnavailableRef = useRef(false)
+  const mediaCaptureFailedRef = useRef(false)
   const wantRef = useRef(false)
   const speakTokenRef = useRef(0)
   const audioRef = useRef<HTMLAudioElement | null>(null)
@@ -112,6 +114,8 @@ export function useSpeech(locale: string, onFinalText: (chunk: string) => void, 
     setSttError(null)
     wantRef.current = true
     hadBrowserFinalRef.current = false
+    browserRecognitionUnavailableRef.current = false
+    mediaCaptureFailedRef.current = false
 
     // Start Sarvam audio capture in parallel if enabled and supported
     if (useSarvam && mediaSupported) {
@@ -154,7 +158,9 @@ export function useSpeech(locale: string, onFinalText: (chunk: string) => void, 
                 }
               })
               .catch(() => {
-                // Keep any browser Web Speech transcript if Sarvam transcription fails
+                if (!hadBrowserFinalRef.current) {
+                  setSttError('Could not transcribe speech. Try again or type your answer.')
+                }
               })
               .finally(() => {
                 setTranscribing(false)
@@ -165,7 +171,8 @@ export function useSpeech(locale: string, onFinalText: (chunk: string) => void, 
           setListening(true)
         })
         .catch(() => {
-          if (!Ctor) {
+          mediaCaptureFailedRef.current = true
+          if (!Ctor || browserRecognitionUnavailableRef.current) {
             wantRef.current = false
             setSttError('Could not access the microphone. Allow mic permission or type your answer.')
             setListening(false)
@@ -199,8 +206,13 @@ export function useSpeech(locale: string, onFinalText: (chunk: string) => void, 
       }
       rec.onerror = (e) => {
         if (e.error === 'no-speech' || e.error === 'aborted') return
-        if (e.error === 'language-not-supported' && useSarvam && mediaSupported) {
-          setSttError(ERRORS[e.error] ?? null)
+        if (useSarvam && mediaSupported) {
+          browserRecognitionUnavailableRef.current = true
+          setInterim('')
+          if (mediaCaptureFailedRef.current) {
+            wantRef.current = false
+            setSttError('Could not access the microphone. Allow mic permission or type your answer.')
+          }
           return
         }
         wantRef.current = false
@@ -209,7 +221,7 @@ export function useSpeech(locale: string, onFinalText: (chunk: string) => void, 
       rec.onend = () => {
         setInterim('')
         // Browsers stop after a pause; keep going until the user presses stop.
-        if (wantRef.current) {
+        if (wantRef.current && !browserRecognitionUnavailableRef.current) {
           try {
             rec.start()
             return
