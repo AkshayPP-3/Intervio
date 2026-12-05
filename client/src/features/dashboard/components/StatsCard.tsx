@@ -2,14 +2,21 @@ type StatsCardProps = {
   title: string
   value: string | number
   hint?: string
+  tone?: 'default' | 'teal' | 'indigo'
 }
 
-export function StatsCard({ title, value, hint }: StatsCardProps) {
+const VALUE_TONE = {
+  default: 'text-slate-900',
+  teal: 'text-teal-600',
+  indigo: 'text-indigo-600',
+}
+
+export function StatsCard({ title, value, hint, tone = 'default' }: StatsCardProps) {
   return (
-    <div className="min-h-[86px] rounded-lg border border-slate-800/90 bg-slate-800/95 px-3 py-3">
-      <p className="text-[11px] text-slate-300">{title}</p>
-      <p className="mt-2 text-[21px] leading-none font-bold text-white">{value}</p>
-      {hint && <p className="mt-2 text-[10px] text-slate-400">{hint}</p>}
+    <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+      <p className="text-xs font-medium text-slate-500">{title}</p>
+      <p className={`mt-2 text-2xl font-bold tracking-tight ${VALUE_TONE[tone]}`}>{value}</p>
+      {hint && <p className="mt-1.5 text-[11px] text-slate-400">{hint}</p>}
     </div>
   )
 }
