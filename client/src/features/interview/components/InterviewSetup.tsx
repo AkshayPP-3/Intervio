@@ -72,17 +72,14 @@ export function InterviewSetup({ initialRole }: InterviewSetupProps) {
     setRole(stream.role)
   }
 
-  function moveRound(type: string, offset: number) {
+  function moveRound(type: string, toIndex: number) {
     setRoundTypes((current) => {
       const from = current.indexOf(type)
-      const to = from + offset
-      if (from < 0 || to < 0 || to >= current.length) return current
-      const fromValue = current[from]
-      const toValue = current[to]
-      if (fromValue === undefined || toValue === undefined) return current
+      if (from < 0 || toIndex < 0 || toIndex >= current.length || from === toIndex) return current
       const next = [...current]
-      next[from] = toValue
-      next[to] = fromValue
+      const [moved] = next.splice(from, 1)
+      if (moved === undefined) return current
+      next.splice(toIndex, 0, moved)
       return next
     })
   }
@@ -125,12 +122,14 @@ export function InterviewSetup({ initialRole }: InterviewSetupProps) {
   }
 
   const field =
-    'mt-1 h-9 w-full rounded-md border border-slate-700 bg-slate-900 px-3 text-xs text-slate-100 outline-none focus:border-blue-400'
+    'mt-1.5 h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900 outline-none transition focus:border-indigo-500'
 
   return (
-    <form onSubmit={(e) => void start(e)} className="mt-5 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_220px]">
-        <div className="min-w-0">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+    <form onSubmit={(e) => void start(e)} className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_250px]">
+      <div className="min-w-0 space-y-5 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <div>
+          <h2 className="text-sm font-semibold text-slate-900">Choose a stream</h2>
+          <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
             {streams.map((stream) => {
               const active = activeStream === stream.name
               return (
@@ -138,210 +137,208 @@ export function InterviewSetup({ initialRole }: InterviewSetupProps) {
                   key={stream.name}
                   type="button"
                   onClick={() => selectStream(stream)}
-                  className={`min-h-72px rounded-md border p-3 text-left transition ${
+                  className={`rounded-xl border p-3.5 text-left transition ${
                     active
-                      ? 'border-blue-400/70 bg-slate-800/90 shadow-[0_0_0_1px_rgba(96,165,250,0.12)]'
-                      : 'border-slate-700/90 bg-slate-800/80 hover:border-slate-600 hover:bg-slate-800'
+                      ? 'border-indigo-500 bg-indigo-50/70'
+                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70'
                   }`}
                 >
-                  <span className={`block text-xs font-semibold ${active ? 'text-blue-300' : 'text-slate-100'}`}>
+                  <span className={`block text-xs font-semibold ${active ? 'text-indigo-700' : 'text-slate-900'}`}>
                     {stream.name}
                   </span>
-                  <span className="mt-1 block text-[11px] leading-4 text-slate-400">{stream.detail}</span>
+                  <span className="mt-1 block text-[11px] leading-4 text-slate-500">{stream.detail}</span>
                 </button>
               )
             })}
           </div>
-
-          <div className="mt-5 grid grid-cols-1 gap-x-3 gap-y-3 sm:grid-cols-2">
-            <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-              Difficulty
-              <span className="mt-1 flex h-9 items-center rounded-md border border-slate-700 bg-slate-900 p-1">
-                {['Beginner', 'Intermediate', 'Advanced'].map((level) => (
-                  <button
-                    key={level}
-                    type="button"
-                    onClick={() => setDifficulty(level)}
-                    className={`h-7 flex-1 rounded-md text-[11px] normal-case tracking-normal transition ${
-                      difficulty === level ? 'bg-blue-500 text-white' : 'text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    {level}
-                  </button>
-                ))}
-              </span>
-            </label>
-
-            <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-              Your speaking language
-              <select className={field} value={language} onChange={(e) => setLanguage(e.target.value)}>
-                {LANGUAGES.map((l) => (
-                  <option key={l}>{l}</option>
-                ))}
-              </select>
-            </label>
-
-            <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-              Experience level
-              <select className={field} value={experienceLevel} onChange={(e) => setExperienceLevel(e.target.value)}>
-                {['Fresher', 'Beginner', 'Intermediate', 'Experienced'].map((level) => (
-                  <option key={level}>{level}</option>
-                ))}
-              </select>
-            </label>
-
-            <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-              Interview style
-              <select className={field} value={interviewStyle} onChange={(e) => setInterviewStyle(e.target.value)}>
-                {['Generic', 'Product-based', 'Service-based', 'Startup-style'].map((style) => (
-                  <option key={style}>{style}</option>
-                ))}
-              </select>
-            </label>
-
-            <fieldset className="sm:col-span-2">
-              <legend className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                Interview rounds · {roundTypes.length} selected
-              </legend>
-              {roundTypes.length > 0 && (
-                <ol aria-label="Selected round order" className="mt-2 flex flex-wrap gap-2">
-                  {roundTypes.map((type, index) => {
-                    const round = roundOptions.find((option) => option.type === type)
-                    if (!round) return null
-                    return (
-                      <li key={type} className="flex items-center gap-1 rounded-md border border-blue-500/30 bg-blue-500/10 px-2 py-1">
-                        <span className="text-[10px] text-blue-200">{index + 1}. {round.name}</span>
-                        <button
-                          type="button"
-                          aria-label={`Move ${round.name} up`}
-                          disabled={index === 0}
-                          onClick={() => moveRound(type, -1)}
-                          className="px-1 text-[10px] text-slate-300 disabled:opacity-30"
-                        >
-                          ↑
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Move ${round.name} down`}
-                          disabled={index === roundTypes.length - 1}
-                          onClick={() => moveRound(type, 1)}
-                          className="px-1 text-[10px] text-slate-300 disabled:opacity-30"
-                        >
-                          ↓
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ol>
-              )}
-              <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {roundOptions.map((round) => {
-                  const selected = roundTypes.includes(round.type)
-                  return (
-                    <button
-                      key={round.type}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() =>
-                        setRoundTypes((current) =>
-                          selected
-                            ? current.filter((type) => type !== round.type)
-                            : [...current, round.type],
-                        )
-                      }
-                      className={`rounded-md border p-2.5 text-left ${
-                        selected
-                          ? 'border-blue-400/70 bg-blue-500/10'
-                          : 'border-slate-700 bg-slate-900 hover:border-slate-600'
-                      }`}
-                    >
-                      <span className={`block text-[11px] font-semibold ${selected ? 'text-blue-300' : 'text-slate-200'}`}>
-                        {selected ? '✓ ' : ''}{round.name}
-                      </span>
-                      <span className="mt-0.5 block text-[10px] leading-4 text-slate-400">{round.detail}</span>
-                    </button>
-                  )
-                })}
-              </div>
-            </fieldset>
-
-            <label className="sm:col-span-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-              Custom role or stream
-              <input
-                className={field}
-                value={role}
-                onChange={(e) => {
-                  setRole(e.target.value)
-                  setActiveStream('')
-                }}
-                maxLength={100}
-                placeholder="Frontend Developer"
-              />
-            </label>
-
-            <label className="sm:col-span-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-              Interview title
-              <input
-                className={field}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                maxLength={100}
-                placeholder={`${role.trim() || 'Role'} mock interview`}
-              />
-            </label>
-          </div>
-
-          {error && (
-            <p role="alert" className="mt-3 rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
-              {error}
-            </p>
-          )}
-
-          <div className="mt-4 flex items-center justify-between">
-            <p className="text-[11px] text-slate-500">
-              {role.trim() || 'Role'} · {experienceLevel} · {interviewStyle} · {roundTypes.length} rounds · {language}
-            </p>
-            <button
-              type="submit"
-              disabled={busy}
-              className="h-9 rounded-md bg-blue-500 px-4 text-xs font-semibold text-white transition hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {busy ? 'Starting…' : 'Start interview'}
-            </button>
-          </div>
         </div>
 
-        <aside className="grid gap-3 lg:gap-4">
-          <section className="rounded-lg border border-slate-800 bg-slate-800/70 p-3">
-            <h2 className="text-[11px] font-semibold text-slate-100">Interview templates</h2>
-            <div className="mt-2 grid gap-1.5">
-              {templates.map((template) => (
+        <div className="grid grid-cols-1 gap-4 border-t border-slate-100 pt-5 sm:grid-cols-2">
+          <label className="text-xs font-semibold text-slate-700">
+            Difficulty
+            <span className="mt-1.5 flex h-10 items-center rounded-xl border border-slate-200 bg-slate-50 p-1">
+              {['Beginner', 'Intermediate', 'Advanced'].map((level) => (
                 <button
-                  key={template.name}
+                  key={level}
                   type="button"
-                  onClick={() => selectTemplate(template)}
-                  className="flex items-center justify-between gap-2 rounded-md px-2 py-2 text-left hover:bg-slate-700/60"
+                  onClick={() => setDifficulty(level)}
+                  className={`h-8 flex-1 rounded-lg text-xs font-medium transition ${
+                    difficulty === level
+                      ? 'bg-indigo-600 text-white shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
                 >
-                  <span className="min-w-0">
-                    <span className="block truncate text-[11px] font-medium text-slate-100">{template.name}</span>
-                    <span className="block truncate text-[10px] text-slate-400">{template.detail}</span>
-                  </span>
-                  <span className="shrink-0 rounded-md bg-slate-700 px-2 py-1 text-[9px] text-slate-300">Use</span>
+                  {level}
                 </button>
               ))}
-            </div>
-          </section>
+            </span>
+          </label>
 
-          <section className="rounded-lg border border-slate-800 bg-slate-800/70 p-3">
-            <h2 className="text-[11px] font-semibold text-slate-100">Before you start</h2>
-            <ul className="mt-2 space-y-1.5 text-[10px] leading-4 text-slate-400">
-              <li className="before:mr-1.5 before:text-slate-500 before:content-['▸']">Allow camera and microphone access</li>
-              <li className="before:mr-1.5 before:text-slate-500 before:content-['▸']">Sit in a quiet, well-lit place</li>
-              <li className="before:mr-1.5 before:text-slate-500 before:content-['▸']">Use headphones to reduce echo</li>
-              <li className="before:mr-1.5 before:text-slate-500 before:content-['▸']">Questions are in English; speak in English or your selected Indian language</li>
-            </ul>
-          </section>
-        </aside>
-      </form>
+          <label className="text-xs font-semibold text-slate-700">
+            Your speaking language
+            <select className={field} value={language} onChange={(e) => setLanguage(e.target.value)}>
+              {LANGUAGES.map((l) => (
+                <option key={l}>{l}</option>
+              ))}
+            </select>
+          </label>
+
+          <label className="text-xs font-semibold text-slate-700">
+            Experience level
+            <select className={field} value={experienceLevel} onChange={(e) => setExperienceLevel(e.target.value)}>
+              {['Fresher', 'Beginner', 'Intermediate', 'Experienced'].map((level) => (
+                <option key={level}>{level}</option>
+              ))}
+            </select>
+          </label>
+
+          <label className="text-xs font-semibold text-slate-700">
+            Interview style
+            <select className={field} value={interviewStyle} onChange={(e) => setInterviewStyle(e.target.value)}>
+              {['Generic', 'Product-based', 'Service-based', 'Startup-style'].map((style) => (
+                <option key={style}>{style}</option>
+              ))}
+            </select>
+          </label>
+
+          <fieldset className="border-t border-slate-100 pt-4 sm:col-span-2">
+            <legend className="text-xs font-semibold text-slate-700">
+              Interview rounds · {roundTypes.length} selected
+            </legend>
+            {roundTypes.length > 0 && (
+              <ol aria-label="Selected round order" className="mt-2.5 flex flex-wrap gap-2">
+                {roundTypes.map((type, index) => {
+                  const round = roundOptions.find((option) => option.type === type)
+                  if (!round) return null
+                  return (
+                    <li
+                      key={type}
+                      className="flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1"
+                    >
+                      <select
+                        aria-label={`Change position of ${round.name}`}
+                        value={index}
+                        onChange={(event) => moveRound(type, Number(event.target.value))}
+                        className="h-6 w-9 rounded-md border border-indigo-200 bg-white px-1 text-[10px] font-medium text-indigo-700 outline-none focus:border-indigo-500"
+                      >
+                        {roundTypes.map((_, position) => (
+                          <option key={position} value={position}>
+                            {position + 1}
+                          </option>
+                        ))}
+                      </select>
+                      <span className="text-[11px] font-medium text-indigo-700">{round.name}</span>
+                    </li>
+                  )
+                })}
+              </ol>
+            )}
+            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {roundOptions.map((round) => {
+                const selected = roundTypes.includes(round.type)
+                return (
+                  <button
+                    key={round.type}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() =>
+                      setRoundTypes((current) =>
+                        selected ? current.filter((type) => type !== round.type) : [...current, round.type],
+                      )
+                    }
+                    className={`rounded-xl border p-3 text-left transition ${
+                      selected
+                        ? 'border-indigo-500 bg-indigo-50/70'
+                        : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
+                    }`}
+                  >
+                    <span className={`block text-xs font-semibold ${selected ? 'text-indigo-700' : 'text-slate-900'}`}>
+                      {selected ? '✓ ' : ''}
+                      {round.name}
+                    </span>
+                    <span className="mt-0.5 block text-[11px] leading-4 text-slate-500">{round.detail}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </fieldset>
+
+          <label className="text-xs font-semibold text-slate-700">
+            Custom role or stream
+            <input
+              className={field}
+              value={role}
+              onChange={(e) => {
+                setRole(e.target.value)
+                setActiveStream('')
+              }}
+              maxLength={100}
+              placeholder="Frontend Developer"
+            />
+          </label>
+
+          <label className="text-xs font-semibold text-slate-700">
+            Interview title
+            <input
+              className={field}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              maxLength={100}
+              placeholder={`${role.trim() || 'Role'} mock interview`}
+            />
+          </label>
+        </div>
+
+        {error && (
+          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
+            {error}
+          </p>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+          <p className="text-xs text-slate-500">
+            {role.trim() || 'Role'} · {experienceLevel} · {roundTypes.length} rounds · {language}
+          </p>
+          <button
+            type="submit"
+            disabled={busy}
+            className="h-10 rounded-xl bg-indigo-600 px-5 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {busy ? 'Starting…' : 'Start interview'}
+          </button>
+        </div>
+      </div>
+
+      <aside className="space-y-4">
+        <section className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+          <h2 className="text-xs font-semibold text-slate-900">Quick templates</h2>
+          <div className="mt-2.5 grid gap-1.5">
+            {templates.map((template) => (
+              <button
+                key={template.name}
+                type="button"
+                onClick={() => selectTemplate(template)}
+                className="flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition hover:bg-slate-50"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate text-xs font-medium text-slate-900">{template.name}</span>
+                  <span className="block truncate text-[11px] text-slate-500">{template.detail}</span>
+                </span>
+                <span className="shrink-0 rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-medium text-indigo-600">
+                  Use
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-indigo-100 bg-indigo-50/70 p-4">
+          <p className="text-xs font-semibold text-indigo-700">Multilingual voice</p>
+          <p className="mt-1 text-[11px] leading-4 text-slate-600">
+            Questions are asked in English. You can speak in English or your selected Indian language.
+          </p>
+        </section>
+      </aside>
+    </form>
   )
 }
