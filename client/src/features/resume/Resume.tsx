@@ -78,27 +78,27 @@ export function Resume() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-56px)] bg-[#071020] px-4 py-4 md:px-5">
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 md:px-6">
       <PageHeader title="Resume" description="Keep your resumes in one place. Upload a new version any time." />
 
-      <div className="grid items-start gap-3 xl:grid-cols-3">
-        <div className="grid gap-3 xl:col-span-2">
+      <div className="grid items-start gap-4 xl:grid-cols-3">
+        <div className="grid gap-4 xl:col-span-2">
           <Card title="Upload a resume">
             <ResumeUpload uploading={uploading} onUpload={(f) => void upload(f)} error={uploadError} />
           </Card>
 
           <Card title="Your resumes">
             {error && (
-              <p role="alert" className="mb-3 rounded-md bg-red-500/10 px-3 py-2 text-xs text-red-300">
+              <p role="alert" className="mb-3 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-700">
                 {error}{' '}
-                <button className="underline" onClick={load}>
+                <button className="font-semibold underline" onClick={load}>
                   Try again
                 </button>
               </p>
             )}
             {resumes === null && !error && <p className="text-xs text-slate-400">Loading your resumes…</p>}
-            {resumes?.length === 0 && <p className="text-xs text-slate-400">No resumes yet. Upload one above.</p>}
-            <div className="space-y-2">
+            {resumes?.length === 0 && <p className="text-xs text-slate-500">No resumes yet. Upload one above.</p>}
+            <div className="space-y-2.5">
               {resumes?.map((r) => (
                 <ResumeCard
                   key={r.id}
@@ -112,29 +112,29 @@ export function Resume() {
           </Card>
         </div>
 
-        <div className="grid gap-3">
-          <Card title="Next step">
-            <p className="text-xs leading-5 text-slate-300">
-              Intervio writes interview questions from the role you choose. Reading your resume is not supported yet,
-              so pick the role that matches it.
+        <div className="grid gap-4">
+          <section className="rounded-2xl border border-indigo-100 bg-indigo-50/75 p-5">
+            <h2 className="text-xs font-semibold text-indigo-700">Next step</h2>
+            <p className="mt-1.5 text-xs leading-5 text-slate-700">
+              Start an interview for the role on your resume and practise answering project questions.
             </p>
-            <Button size="sm" className="mt-3" onClick={() => navigate('/interviews/new')}>
+            <Button size="sm" className="mt-3.5" onClick={() => navigate('/interviews/new')}>
               Start an interview
             </Button>
-          </Card>
+          </section>
           <Card title="Resume tips">
-            <ul className="list-disc space-y-1.5 pl-4 text-[11px] leading-5 text-slate-400">
-              <li>One page if you have under 5 years of experience</li>
-              <li>Start bullets with action verbs and add numbers</li>
-              <li>Use standard headings: Experience, Projects, Education, Skills</li>
-              <li>Avoid tables and images so screening tools can read it</li>
+            <ul className="list-disc space-y-1.5 pl-4 text-xs leading-5 text-slate-600">
+              <li>Keep it to one page if you have under 5 years of experience</li>
+              <li>Start bullet points with action verbs and measurable results</li>
+              <li>Use clear headings: Experience, Projects, Education, Skills</li>
+              <li>Avoid complex tables so screening tools can parse it cleanly</li>
             </ul>
           </Card>
         </div>
       </div>
 
       <Modal open={toDelete !== null} title="Delete resume?" busy={deleting} onClose={() => setToDelete(null)}>
-        <p className="text-xs leading-5 text-slate-300">“{toDelete?.fileName}” will be removed from your account.</p>
+        <p className="text-xs leading-5 text-slate-600">“{toDelete?.fileName}” will be removed from your account.</p>
         <div className="mt-4 flex justify-end gap-2">
           <Button variant="secondary" onClick={() => setToDelete(null)} disabled={deleting}>
             Cancel
