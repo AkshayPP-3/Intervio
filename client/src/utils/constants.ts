@@ -33,9 +33,9 @@ export const STATUS_LABEL = {
 } as const
 
 export const STATUS_STYLE = {
-  COMPLETED: 'bg-emerald-500/15 text-emerald-300',
-  IN_PROGRESS: 'bg-amber-500/15 text-amber-300',
-  CANCELLED: 'bg-slate-600/40 text-slate-300',
+  COMPLETED: 'bg-emerald-50 text-emerald-700 border border-emerald-200/70',
+  IN_PROGRESS: 'bg-amber-50 text-amber-700 border border-amber-200/70',
+  CANCELLED: 'bg-slate-100 text-slate-600 border border-slate-200',
 } as const
 
 /** Same key the Practice page uses, so Settings and Practice share defaults. */
