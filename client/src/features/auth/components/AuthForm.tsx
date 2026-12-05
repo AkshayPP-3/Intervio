@@ -31,7 +31,6 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
     setBusy(true)
     try {
       await onSubmit(values)
-      // On success the auth layout redirects away, nothing else to do here.
     } catch (err) {
       setServerError(errorMessage(err))
       setBusy(false)
@@ -39,7 +38,7 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-3">
+    <form onSubmit={submit} noValidate className="space-y-3.5">
       {mode === 'register' && (
         <Input label="Name" autoComplete="name" value={values.name} onChange={set('name')} error={errors.name} />
       )}
@@ -62,7 +61,7 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
       />
 
       {serverError && (
-        <p role="alert" className="rounded-md bg-red-500/10 px-3 py-2 text-xs text-red-300">
+        <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-700">
           {serverError}
         </p>
       )}
