@@ -95,7 +95,6 @@ export function Chat() {
         speak(assistantMessage.content)
       }
     } catch (e) {
-      // Take the unsent message back out of the thread and into the box so nothing is lost.
       if (chatId) patchChat(chatId, (c) => ({ ...c, messages: c.messages.filter((m) => m.id !== tempId) }))
       setDraft(content)
       setError(errorMessage(e, 'Could not send your message.'))
@@ -118,18 +117,18 @@ export function Chat() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-56px)] min-h-480px flex-col bg-[#071020] px-4 py-4 md:px-5">
+    <div className="mx-auto flex h-[calc(100vh-56px)] min-h-[500px] w-full max-w-6xl flex-col px-4 py-6 md:px-6">
       <PageHeader
         title="AI Assistant"
-        description="Ask Intervio about resumes, interview questions and preparation. Voice input and spoken replies supported."
+        description="Ask Intervio about resumes, interview questions and preparation."
         actions={
           <>
-            <label className="flex items-center gap-2 text-[11px] text-slate-300">
-              Speech language
+            <label className="flex items-center gap-2 text-xs font-medium text-slate-600">
+              Speech
               <select
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
-                className="h-8 rounded-md border border-slate-700 bg-slate-900 px-2 text-xs text-slate-100"
+                className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs text-slate-800 outline-none focus:border-indigo-500"
               >
                 {LANGUAGES.map((l) => (
                   <option key={l}>{l}</option>
@@ -137,31 +136,35 @@ export function Chat() {
               </select>
             </label>
             {speech.ttsSupported && (
-              <label className="flex items-center gap-2 text-[11px] text-slate-300">
-                <input
-                  type="checkbox"
-                  checked={readAloud}
-                  onChange={(e) => {
-                    setReadAloud(e.target.checked)
-                    if (!e.target.checked) stopSpeaking()
-                  }}
-                  className="size-3.5 accent-blue-500"
-                />
-                Read replies aloud
-              </label>
+              <button
+                type="button"
+                aria-pressed={readAloud}
+                onClick={() => {
+                  const next = !readAloud
+                  setReadAloud(next)
+                  if (!next) stopSpeaking()
+                }}
+                className={`h-9 rounded-xl border px-3 text-xs font-medium transition ${
+                  readAloud
+                    ? 'border-indigo-200 bg-indigo-50 text-indigo-700'
+                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                Auto-read {readAloud ? 'on' : 'off'}
+              </button>
             )}
           </>
         }
       />
 
-      <div className="grid min-h-0 flex-1 gap-3 md:grid-cols-[220px_minmax(0,1fr)]">
-        <aside className="flex min-h-0 flex-col rounded-lg border border-slate-800/90 bg-slate-800/95 p-2">
-          <Button size="sm" onClick={newChat} className="mb-2 w-full">
+      <div className="grid min-h-0 flex-1 gap-4 md:grid-cols-[230px_minmax(0,1fr)]">
+        <aside className="flex min-h-0 flex-col rounded-2xl border border-slate-200/90 bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+          <Button size="sm" onClick={newChat} className="mb-2.5 w-full">
             New chat
           </Button>
           <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
-            {chats === null && <p className="px-2 text-[11px] text-slate-400">Loading chats…</p>}
-            {chats?.length === 0 && <p className="px-2 text-[11px] text-slate-500">No chats yet.</p>}
+            {chats === null && <p className="px-2 text-xs text-slate-400">Loading chats…</p>}
+            {chats?.length === 0 && <p className="px-2 text-xs text-slate-400">No chats yet.</p>}
             {chats?.map((c) => (
               <button
                 key={c.id}
@@ -172,18 +175,20 @@ export function Chat() {
                   setError(null)
                 }}
                 aria-current={c.id === activeId ? 'true' : undefined}
-                className={`block w-full rounded-md px-2 py-2 text-left transition ${
-                  c.id === activeId ? 'bg-slate-900 text-white' : 'text-slate-300 hover:bg-slate-700/50'
+                className={`block w-full rounded-xl px-3 py-2 text-left transition ${
+                  c.id === activeId
+                    ? 'bg-indigo-50 text-indigo-700'
+                    : 'text-slate-700 hover:bg-slate-50'
                 }`}
               >
-                <span className="block truncate text-xs font-medium">{preview(c)}</span>
-                <span className="block text-[10px] text-slate-500">{timeAgo(c.updatedAt)}</span>
+                <span className="block truncate text-xs font-semibold">{preview(c)}</span>
+                <span className="block text-[10px] text-slate-400">{timeAgo(c.updatedAt)}</span>
               </button>
             ))}
           </div>
         </aside>
 
-        <section className="flex min-h-0 flex-col rounded-lg border border-slate-800/90 bg-slate-900/60">
+        <section className="flex min-h-0 flex-col rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
           <ChatWindow
             messages={messages}
             pendingIds={pendingIds}
