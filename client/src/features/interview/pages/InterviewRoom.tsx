@@ -30,9 +30,9 @@ const fmtTime = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:$
 const errMsg = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback)
 
 const primaryBtn =
-  'h-10 rounded-md bg-blue-500 px-5 text-sm font-semibold text-white transition hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-60'
-const ghostBtn =
-  'h-10 rounded-md bg-slate-700 px-4 text-sm font-medium text-slate-100 transition hover:bg-slate-600 disabled:cursor-not-allowed disabled:opacity-60'
+  'h-10 rounded-xl bg-indigo-600 px-5 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50'
+const secondaryBtn =
+  'h-10 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50'
 
 export function InterviewRoom() {
   const { interviewId } = useParams<{ interviewId: string }>()
@@ -58,7 +58,6 @@ export function InterviewRoom() {
 
   const [elapsed, setElapsed] = useState(0)
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null)
-  const [speakSeconds, setSpeakSeconds] = useState(0)
   const [autoRead, setAutoRead] = useState(true)
   const [menuOpen, setMenuOpen] = useState(false)
   const [reaction, setReaction] = useState<{
@@ -115,9 +114,8 @@ export function InterviewRoom() {
     useSarvam: true,
     onSarvamTranscript: applySarvamTranscript,
   })
-  const { speak, stopSpeaking, stopListening, startListening, listening } = speech
+  const { speak, stopSpeaking, stopListening, startListening } = speech
 
-  //loading
   useEffect(() => {
     if (!interviewId) return
     let cancelled = false
@@ -172,11 +170,11 @@ export function InterviewRoom() {
           const currentRound = startedRound ?? pendingRound ?? iv.rounds[iv.rounds.length - 1]
           if (!currentRound) throw new Error('This interview has no available rounds.')
           setCurrentRoundId(currentRound.id)
-          const roundQuestions = qs.filter((q) => q.roundId === currentRound.id)
-          const firstOpen = roundQuestions.findIndex((q) => map[q.id] === undefined)
-          const start = firstOpen === -1 ? Math.max(0, roundQuestions.length - 1) : firstOpen
+          const rQs = qs.filter((q) => q.roundId === currentRound.id)
+          const firstOpen = rQs.findIndex((q) => map[q.id] === undefined)
+          const start = firstOpen === -1 ? Math.max(0, rQs.length - 1) : firstOpen
           setIdx(start)
-          setDraft(loadDraft(roundQuestions[start]?.id))
+          setDraft(loadDraft(rQs[start]?.id))
           setNeedsEvaluation(!startedRound && !pendingRound)
           setRemainingSeconds(
             startedRound?.startedAt && startedRound.durationSeconds != null
@@ -218,7 +216,6 @@ export function InterviewRoom() {
     }
   }, [interviewId, reloadKey])
 
-  // timers
   useEffect(() => {
     if (phase !== 'room') return
     const t = setInterval(() => setElapsed((s) => s + 1), 1000)
@@ -231,7 +228,8 @@ export function InterviewRoom() {
       activeRound?.status !== 'IN_PROGRESS' ||
       !activeRound.startedAt ||
       activeRound.durationSeconds == null
-    ) return
+    )
+      return
     let expirationTriggered = false
     const updateRemaining = () => {
       const duration = activeRound.durationSeconds
@@ -252,19 +250,11 @@ export function InterviewRoom() {
     return () => window.clearInterval(timer)
   }, [phase, activeRound?.id, activeRound?.status, activeRound?.startedAt, activeRound?.durationSeconds])
 
-  useEffect(() => {
-    if (!listening) return
-    const t = setInterval(() => setSpeakSeconds((s) => s + 1), 1000)
-    return () => clearInterval(t)
-  }, [listening])
-
-  //draft persistence
   const questionId = question?.id
   useEffect(() => {
     if (phase === 'room' && questionId && !isAnswered) saveDraft(questionId, draft)
   }, [phase, questionId, isAnswered, draft])
 
-  // warn before closing the tab with unsaved text
   useEffect(() => {
     if (phase !== 'room' || !draft.trim() || isAnswered) return
     const handler = (e: BeforeUnloadEvent) => e.preventDefault()
@@ -272,18 +262,15 @@ export function InterviewRoom() {
     return () => window.removeEventListener('beforeunload', handler)
   }, [phase, draft, isAnswered])
 
-  // read the question aloud
   useEffect(() => {
     if (phase !== 'room' || !questionId || !autoRead || isAnswered) return
     const q = questions.find((x) => x.id === questionId)
     if (!q) return
     const t = setTimeout(() => speak(q.questionText), 400)
     return () => clearTimeout(t)
-    // Only re-read when the question changes, not when the user edits text or toggles.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, questionId])
 
-  // close the exit menu on outside click
   useEffect(() => {
     if (!menuOpen) return
     const h = (e: MouseEvent) => {
@@ -293,7 +280,6 @@ export function InterviewRoom() {
     return () => document.removeEventListener('mousedown', h)
   }, [menuOpen])
 
-  //actions
   function goTo(i: number) {
     const target = roundQuestions[i]
     if (!target || i === idx) return
@@ -301,7 +287,6 @@ export function InterviewRoom() {
     stopSpeaking()
     setReaction(null)
     setActionError(null)
-    setSpeakSeconds(0)
     setIdx(i)
     setDraft(answers[target.id] === undefined ? loadDraft(target.id) : '')
   }
@@ -316,7 +301,6 @@ export function InterviewRoom() {
       else await runEvaluation()
       return
     }
-    setSpeakSeconds(0)
     setIdx(nextIdx)
     setDraft(loadDraft(roundQuestions[nextIdx]?.id))
   }
@@ -469,7 +453,6 @@ export function InterviewRoom() {
         else await runEvaluation()
         return
       }
-      setSpeakSeconds(0)
       setIdx(anyOpen)
       setDraft(loadDraft(roundQuestions[anyOpen]?.id))
     } catch (e) {
@@ -519,13 +502,12 @@ export function InterviewRoom() {
     }
   }
 
-  //views
   if (phase === 'loading') {
     return (
-      <div className="flex min-h-screen items-center justify-center" aria-busy="true">
+      <div className="flex min-h-screen items-center justify-center bg-slate-50" aria-busy="true">
         <div className="text-center">
-          <div className="mx-auto size-8 animate-spin rounded-full border-2 border-slate-600 border-t-blue-400" />
-          <p className="mt-3 text-sm text-slate-400">Loading your interview…</p>
+          <div className="mx-auto size-8 animate-spin rounded-full border-2 border-slate-200 border-t-indigo-600" />
+          <p className="mt-3 text-xs text-slate-500">Loading your interview…</p>
         </div>
       </div>
     )
@@ -533,12 +515,12 @@ export function InterviewRoom() {
 
   if (phase === 'error') {
     return (
-      <div className="flex min-h-screen items-center justify-center p-4">
-        <div role="alert" className="max-w-sm rounded-xl border border-red-500/30 bg-red-500/10 p-6 text-center">
-          <p className="text-sm font-semibold text-red-200">Could not open this interview</p>
-          <p className="mt-2 text-xs text-red-300">{loadError}</p>
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
+        <div role="alert" className="max-w-sm rounded-2xl border border-red-200 bg-white p-6 text-center shadow-sm">
+          <p className="text-sm font-semibold text-red-700">Could not open this interview</p>
+          <p className="mt-2 text-xs text-slate-600">{loadError}</p>
           <div className="mt-4 flex justify-center gap-2">
-            <button className={ghostBtn} onClick={() => navigate('/dashboard')}>
+            <button className={secondaryBtn} onClick={() => navigate('/dashboard')}>
               Dashboard
             </button>
             <button className={primaryBtn} onClick={() => setReloadKey((k) => k + 1)}>
@@ -553,33 +535,38 @@ export function InterviewRoom() {
   if (phase === 'intro' && interview && activeRound) {
     const totalSeconds = interview.rounds.reduce((sum, round) => sum + (round.durationSeconds ?? 0), 0)
     return (
-      <div className="mx-auto grid min-h-screen w-full max-w-6xl gap-5 p-4 lg:grid-cols-[1.2fr_0.8fr]">
-        <section className="rounded-xl border border-slate-700 bg-slate-800 p-5 sm:p-7">
-          <p className="text-xs font-semibold uppercase tracking-wide text-blue-300">Interview introduction</p>
-          <h1 className="mt-2 text-xl font-bold text-white">{interview.title}</h1>
-          <p className="mt-1 text-sm text-slate-400">
+      <div className="mx-auto grid min-h-screen w-full max-w-5xl items-start gap-6 px-4 py-8 lg:grid-cols-[1.2fr_0.8fr]">
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+          <p className="text-xs font-semibold text-indigo-600">Interview setup</p>
+          <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900">{interview.title}</h1>
+          <p className="mt-1 text-xs text-slate-500">
             {[interview.role, interview.experienceLevel, interview.interviewStyle].filter(Boolean).join(' · ')}
           </p>
-          <div className="mt-5 grid gap-2 sm:grid-cols-2">
-            <div className="rounded-lg bg-slate-900 p-3">
-              <p className="text-[10px] uppercase tracking-wide text-slate-500">Selected rounds</p>
-              <p className="mt-1 text-lg font-bold text-white">{interview.rounds.length}</p>
+
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+              <p className="text-[11px] font-medium text-slate-500">Selected rounds</p>
+              <p className="mt-1 text-xl font-bold text-slate-900">{interview.rounds.length}</p>
             </div>
-            <div className="rounded-lg bg-slate-900 p-3">
-              <p className="text-[10px] uppercase tracking-wide text-slate-500">Estimated time</p>
-              <p className="mt-1 text-lg font-bold text-white">{Math.round(totalSeconds / 60)} minutes</p>
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+              <p className="text-[11px] font-medium text-slate-500">Estimated time</p>
+              <p className="mt-1 text-xl font-bold text-teal-600">{Math.round(totalSeconds / 60)} min</p>
             </div>
           </div>
-          <h2 className="mt-5 text-sm font-bold text-white">Your interview sequence</h2>
-          <ol className="mt-3 space-y-2">
+
+          <h2 className="mt-5 text-xs font-semibold text-slate-700">Rounds</h2>
+          <ol className="mt-2.5 space-y-2">
             {interview.rounds.map((round) => (
-              <li key={round.id} className="flex items-center gap-3 rounded-lg border border-slate-700 bg-slate-900/70 p-3">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-700 text-xs font-bold text-slate-200">
+              <li
+                key={round.id}
+                className="flex items-center gap-3 rounded-xl border border-slate-200/80 bg-slate-50/60 px-3.5 py-2.5"
+              >
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-bold text-indigo-700">
                   {round.order}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-semibold text-slate-100">{round.title}</span>
-                  <span className="mt-0.5 block text-[10px] text-slate-400">
+                  <span className="block text-xs font-semibold text-slate-900">{round.title}</span>
+                  <span className="block text-[11px] text-slate-500">
                     {round.durationSeconds ? `${Math.round(round.durationSeconds / 60)} min` : 'Untimed'}
                     {round.status === 'COMPLETED' ? ' · Completed' : ''}
                   </span>
@@ -587,20 +574,21 @@ export function InterviewRoom() {
               </li>
             ))}
           </ol>
-          <p className="mt-5 text-xs leading-5 text-slate-400">
-            Timed assessments submit automatically when their round expires. Conversational rounds are answered one question at a time. Your answers and round progress are saved as you go.
-          </p>
-          {actionError && <p role="alert" className="mt-3 text-xs text-red-300">{actionError}</p>}
-          <button type="button" className={`${primaryBtn} mt-5 w-full sm:w-auto`} onClick={() => void startInterview()}>
-            Start interview
-          </button>
+
+          {actionError && <p role="alert" className="mt-3 text-xs text-red-600">{actionError}</p>}
+          <div className="mt-6 flex items-center gap-3">
+            <button type="button" className={primaryBtn} onClick={() => void startInterview()}>
+              Start interview
+            </button>
+            <button type="button" className={secondaryBtn} onClick={() => navigate('/dashboard')}>
+              Back
+            </button>
+          </div>
         </section>
-        <section className="space-y-3">
-          <h2 className="text-sm font-bold text-white">Camera setup · optional</h2>
-          <CameraPanel status="idle" autoStart={false} subtitle="Your preview stays on this device." subtitleLabel="Camera preview" />
-          <p className="text-xs leading-5 text-slate-500">
-            Camera is optional. Intervio does not record or upload this preview.
-          </p>
+
+        <section className="space-y-2.5">
+          <CameraPanel status="idle" autoStart={false} />
+          <p className="text-[11px] text-slate-500">Camera stays private on your device and is never uploaded.</p>
         </section>
       </div>
     )
@@ -608,14 +596,15 @@ export function InterviewRoom() {
 
   if (phase === 'transition' && activeRound) {
     return (
-      <div className="flex min-h-screen items-center justify-center p-4">
-        <section className="w-full max-w-lg rounded-xl border border-slate-700 bg-slate-800 p-7 text-center">
-          <p className="text-xs font-semibold uppercase tracking-wide text-emerald-300">Round transition</p>
-          <h1 className="mt-2 text-xl font-bold text-white">Next: {activeRound.title}</h1>
-          <p className="mt-2 text-sm text-slate-400">
-            Round {activeRound.order} of {interview?.rounds.length}. You have {Math.round((activeRound.durationSeconds ?? 0) / 60)} minutes.
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
+        <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 text-center shadow-xs">
+          <p className="text-xs font-semibold text-teal-600">Round complete</p>
+          <h1 className="mt-1.5 text-xl font-bold text-slate-900">Next: {activeRound.title}</h1>
+          <p className="mt-2 text-xs text-slate-500">
+            Round {activeRound.order} of {interview?.rounds.length} ·{' '}
+            {activeRound.durationSeconds ? `${Math.round(activeRound.durationSeconds / 60)} minutes` : 'Untimed'}
           </p>
-          {actionError && <p role="alert" className="mt-3 text-xs text-red-300">{actionError}</p>}
+          {actionError && <p role="alert" className="mt-3 text-xs text-red-600">{actionError}</p>}
           <button type="button" className={`${primaryBtn} mt-5`} onClick={() => void startInterview()}>
             Continue to round
           </button>
@@ -626,13 +615,12 @@ export function InterviewRoom() {
 
   if (phase === 'evaluating') {
     return (
-      <div className="flex min-h-screen items-center justify-center p-4" aria-busy="true">
-        <div className="max-w-sm rounded-xl border border-slate-700 bg-slate-800 p-8 text-center">
-          <div className="mx-auto size-10 animate-spin rounded-full border-2 border-slate-600 border-t-blue-400" />
-          <h1 className="mt-4 text-lg font-bold text-white">Evaluating your answers</h1>
-          <p className="mt-2 text-sm text-slate-400">
-            Intervio is reviewing your technical depth, communication and confidence. This usually takes 10 to 20
-            seconds.
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4" aria-busy="true">
+        <div className="max-w-sm rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-xs">
+          <div className="mx-auto size-9 animate-spin rounded-full border-2 border-slate-200 border-t-indigo-600" />
+          <h1 className="mt-4 text-base font-bold text-slate-900">Evaluating your answers</h1>
+          <p className="mt-2 text-xs leading-5 text-slate-500">
+            Intervio is reviewing your technical depth, communication and confidence.
           </p>
         </div>
       </div>
@@ -641,13 +629,13 @@ export function InterviewRoom() {
 
   if (phase === 'cancelled' && interview) {
     return (
-      <div className="flex min-h-screen items-center justify-center p-4">
-        <div className="max-w-sm rounded-xl border border-slate-700 bg-slate-800 p-8 text-center">
-          <h1 className="text-lg font-bold text-white">This interview was cancelled</h1>
-          <p className="mt-2 text-sm text-slate-400">{interview.title}</p>
-          {actionError && <p className="mt-3 text-xs text-red-300">{actionError}</p>}
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
+        <div className="max-w-sm rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-xs">
+          <h1 className="text-base font-bold text-slate-900">Interview cancelled</h1>
+          <p className="mt-1.5 text-xs text-slate-500">{interview.title}</p>
+          {actionError && <p className="mt-3 text-xs text-red-600">{actionError}</p>}
           <div className="mt-5 flex justify-center gap-2">
-            <button className={ghostBtn} onClick={() => navigate('/dashboard')}>
+            <button className={secondaryBtn} onClick={() => navigate('/dashboard')}>
               Dashboard
             </button>
             <button className={primaryBtn} onClick={retake} disabled={busyRetake}>
@@ -680,109 +668,64 @@ export function InterviewRoom() {
   const isLast = roundQuestions.findIndex((q, i) => i !== idx && answers[q.id] === undefined) === -1 && !isAnswered
   const isAssessmentRound = activeRound?.roundType === 'APTITUDE' || activeRound?.roundType === 'TECHNICAL_MCQ'
   const isCodingRound = activeRound?.roundType === 'CODING'
+  const progressPct = roundQuestions.length ? (answeredCount / roundQuestions.length) * 100 : 0
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-20 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-800 bg-slate-900 px-4 py-2.5">
-        <span className="text-base font-bold text-white">Intervio</span>
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-white">{interview.title}</p>
-          <p className="truncate text-xs text-slate-400">
-            {[
-              interview.role,
-              activeRound ? `Round ${activeRound.order} of ${interview.rounds.length}: ${activeRound.title}` : interview.difficulty,
-              `Voice: ${language}`,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-        </div>
-        <div className="ml-auto flex items-center gap-4">
-          <div className="hidden w-40 sm:block" title={`${answeredCount} of ${roundQuestions.length} answered`}>
-            <div className="h-1.5 overflow-hidden rounded-full bg-slate-700">
-              <div
-                className="h-full rounded-full bg-blue-400 transition-all"
-                style={{ width: `${roundQuestions.length ? (answeredCount / roundQuestions.length) * 100 : 0}%` }}
-              />
-            </div>
-            <p className="mt-1 text-[11px] text-slate-400">
-              {answeredCount} of {roundQuestions.length} answered this round
+    <div className="flex min-h-screen flex-col bg-slate-50">
+      <header className="sticky top-0 z-20 bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 md:px-6">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-slate-900">
+              {interview.title}
+              {activeRound ? ` · ${activeRound.title}` : ''}
             </p>
           </div>
-          <span className="font-mono text-sm text-slate-200" aria-label={remainingSeconds == null ? 'Elapsed time' : 'Round time remaining'}>
-            {fmtTime(remainingSeconds ?? elapsed)}
-          </span>
-          <div ref={menuRef} className="relative">
-            <button
-              onClick={() => setMenuOpen((o) => !o)}
-              aria-expanded={menuOpen}
-              className="h-8 rounded-md bg-slate-700 px-3 text-xs font-medium text-slate-100 hover:bg-slate-600"
+
+          <div className="flex shrink-0 items-center gap-4">
+            <span className="text-xs font-medium text-slate-500">
+              {answeredCount} of {roundQuestions.length} answered
+            </span>
+            <span
+              className="rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs font-medium text-slate-700"
+              aria-label={remainingSeconds == null ? 'Elapsed time' : 'Round time remaining'}
             >
-              Exit
-            </button>
-            {menuOpen && (
-              <div className="absolute right-0 top-10 z-30 w-60 rounded-lg border border-slate-700 bg-slate-900 p-2 shadow-xl">
-                <button
-                  onClick={() => navigate('/dashboard')}
-                  className="block w-full rounded-md px-3 py-2 text-left text-sm text-slate-200 hover:bg-slate-800"
-                >
-                  Save and exit
-                  <span className="block text-xs text-slate-500">Answers are saved. Continue later.</span>
-                </button>
-                <button
-                  onClick={cancelAndExit}
-                  className="block w-full rounded-md px-3 py-2 text-left text-sm text-red-300 hover:bg-slate-800"
-                >
-                  Cancel interview
-                  <span className="block text-xs text-slate-500">Marks it as cancelled with no score.</span>
-                </button>
-              </div>
-            )}
+              {fmtTime(remainingSeconds ?? elapsed)}
+            </span>
+            <div ref={menuRef} className="relative">
+              <button
+                onClick={() => setMenuOpen((o) => !o)}
+                aria-expanded={menuOpen}
+                className="h-8 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+              >
+                Exit
+              </button>
+              {menuOpen && (
+                <div className="absolute right-0 top-10 z-30 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
+                  <button
+                    onClick={() => navigate('/dashboard')}
+                    className="block w-full rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-800 hover:bg-slate-50"
+                  >
+                    Save and exit
+                    <span className="block text-[11px] font-normal text-slate-500">Continue later</span>
+                  </button>
+                  <button
+                    onClick={cancelAndExit}
+                    className="block w-full rounded-lg px-3 py-2 text-left text-xs font-medium text-red-600 hover:bg-red-50"
+                  >
+                    Cancel interview
+                    <span className="block text-[11px] font-normal text-red-500/80">End without scoring</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
+        </div>
+        <div className="h-1 w-full bg-slate-200/70">
+          <div className="h-full bg-teal-500 transition-all duration-300" style={{ width: `${progressPct}%` }} />
         </div>
       </header>
 
-      <div className="mx-auto grid w-full max-w-7xl flex-1 gap-4 p-4 lg:grid-cols-[1.1fr_1fr]">
-        <div className="flex flex-col gap-4">
-          <CameraPanel
-            status={status}
-            subtitle={reaction ? reaction.text : question.questionText}
-            subtitleLabel={reaction ? 'Intervio reaction · English' : `Question ${idx + 1} · English`}
-          />
-
-          <nav aria-label="Questions" className="rounded-xl border border-slate-700 bg-slate-800 p-4">
-            <p className="text-xs font-semibold text-slate-300">Questions</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {roundQuestions.map((q, i) => {
-                const done = answers[q.id] !== undefined
-                const current = i === idx
-                return (
-                  <button
-                    key={q.id}
-                    onClick={() => goTo(i)}
-                    aria-current={current ? 'step' : undefined}
-                    aria-label={`Question ${i + 1}${done ? ', answered' : ''}`}
-                    className={`flex size-9 items-center justify-center rounded-md text-sm font-semibold transition ${
-                      current
-                        ? 'bg-blue-500 text-white'
-                        : done
-                          ? 'bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30'
-                          : 'bg-slate-700 text-slate-200 hover:bg-slate-600'
-                    }`}
-                  >
-                    {done && !current ? '✓' : i + 1}
-                  </button>
-                )
-              })}
-            </div>
-            <p className="mt-3 text-xs text-slate-400">
-              {isAssessmentRound
-                ? 'Select an option for each question. Correct answers are not revealed until evaluation.'
-                : 'Answer one question at a time. Your response is saved before moving on.'}
-            </p>
-          </nav>
-        </div>
-
+      <div className="mx-auto grid w-full max-w-6xl flex-1 items-start gap-5 px-4 py-6 md:px-6 lg:grid-cols-2">
         <div className="flex flex-col gap-4">
           <QuestionDisplay
             index={idx}
@@ -801,6 +744,72 @@ export function InterviewRoom() {
             onStop={stopSpeaking}
           />
 
+          {reaction && reaction.questionId === question.id && (
+            <section
+              aria-live="polite"
+              className="rounded-2xl border border-indigo-200 bg-indigo-50/80 p-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-indigo-700">Intervio feedback</p>
+                {speech.ttsSupported && (
+                  <button
+                    type="button"
+                    onClick={() => (speech.speaking ? stopSpeaking() : speak(reaction.text))}
+                    className="rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-[11px] font-medium text-indigo-700 hover:bg-indigo-50"
+                  >
+                    {speech.speaking ? 'Stop' : 'Replay'}
+                  </button>
+                )}
+              </div>
+              <p className="mt-2 text-sm leading-6 text-slate-800">{reaction.text}</p>
+              {reaction.followUpQuestionText && (
+                <p className="mt-3 rounded-xl border border-indigo-200/70 bg-white p-3 text-xs leading-5 text-slate-700">
+                  <span className="font-semibold text-indigo-700">Follow-up: </span>
+                  {reaction.followUpQuestionText}
+                </p>
+              )}
+              <div className="mt-4 flex justify-end">
+                <button type="button" className={primaryBtn} onClick={() => void continueAfterReaction()}>
+                  {reaction.nextIdx === null
+                    ? activeRound && activeRound.order < interview.rounds.length
+                      ? 'Finish round'
+                      : 'Finish interview'
+                    : 'Continue to next question'}
+                </button>
+              </div>
+            </section>
+          )}
+
+          {!isCodingRound && <CameraPanel status={status} />}
+
+          {roundQuestions.length > 1 && (
+            <nav aria-label="Questions" className="flex flex-wrap gap-1.5">
+              {roundQuestions.map((q, i) => {
+                const done = answers[q.id] !== undefined
+                const current = i === idx
+                return (
+                  <button
+                    key={q.id}
+                    onClick={() => goTo(i)}
+                    aria-current={current ? 'step' : undefined}
+                    aria-label={`Question ${i + 1}${done ? ', answered' : ''}`}
+                    className={`flex size-8 items-center justify-center rounded-lg border text-xs font-semibold transition ${
+                      current
+                        ? 'border-indigo-600 bg-indigo-600 text-white'
+                        : done
+                          ? 'border-teal-200 bg-teal-50 text-teal-700 hover:bg-teal-100'
+                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    {done && !current ? '✓' : i + 1}
+                  </button>
+                )
+              })}
+            </nav>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-4">
           {isCodingRound ? (
             <CodingSubmission
               questionId={question.id}
@@ -814,9 +823,9 @@ export function InterviewRoom() {
               }}
             />
           ) : isAssessmentRound ? (
-            <section className="rounded-xl border border-slate-700 bg-slate-800 p-5">
-              <h2 className="text-sm font-bold text-white">Choose one answer</h2>
-              <div className="mt-3 grid gap-2">
+            <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+              <h2 className="text-sm font-semibold text-slate-900">Choose one answer</h2>
+              <div className="mt-3 grid gap-2.5">
                 {(question.choices ?? []).map((choice, optionIndex) => {
                   const selected = draft === String(optionIndex) || answered === String(optionIndex)
                   return (
@@ -826,10 +835,10 @@ export function InterviewRoom() {
                       disabled={isAnswered || saving}
                       aria-pressed={selected}
                       onClick={() => setDraft(String(optionIndex))}
-                      className={`rounded-lg border p-3 text-left text-sm ${
+                      className={`rounded-xl border p-3.5 text-left text-xs leading-5 transition ${
                         selected
-                          ? 'border-blue-400 bg-blue-500/10 text-blue-100'
-                          : 'border-slate-600 bg-slate-900 text-slate-200 hover:border-slate-500'
+                          ? 'border-indigo-500 bg-indigo-50 font-medium text-indigo-950'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
                       } disabled:cursor-not-allowed`}
                     >
                       <span className="mr-2 font-semibold text-slate-400">{String.fromCharCode(65 + optionIndex)}.</span>
@@ -839,9 +848,23 @@ export function InterviewRoom() {
                 })}
               </div>
               {!isAnswered && (
-                <button className={`${primaryBtn} mt-4`} onClick={() => void submit()} disabled={saving || draft === ''}>
-                  {saving ? 'Saving…' : 'Save answer'}
-                </button>
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  {idx > 0 && (
+                    <button className={secondaryBtn} onClick={() => goTo(idx - 1)} disabled={saving}>
+                      Previous
+                    </button>
+                  )}
+                  <button className={secondaryBtn} onClick={skip} disabled={saving}>
+                    Skip
+                  </button>
+                  <button
+                    className={`${primaryBtn} ml-auto`}
+                    onClick={() => void submit()}
+                    disabled={saving || draft === ''}
+                  >
+                    {saving ? 'Saving…' : isLast ? 'Submit & finish' : 'Submit answer'}
+                  </button>
+                </div>
               )}
             </section>
           ) : (
@@ -855,7 +878,6 @@ export function InterviewRoom() {
               sttSupported={speech.sttSupported}
               sttError={speech.sttError}
               language={language}
-              speakSeconds={speakSeconds}
               maxLength={MAX_ANSWER}
               onMicToggle={() => {
                 if (speech.listening) {
@@ -868,48 +890,18 @@ export function InterviewRoom() {
               }}
               onClear={() => setDraft('')}
               onShortcutSubmit={() => void submit()}
+              onPrevious={() => goTo(Math.max(0, idx - 1))}
+              canPrevious={idx > 0}
+              onSkip={skip}
+              onSubmit={() => void submit()}
+              saving={saving}
+              isLast={isLast}
+              showActions={!reaction}
             />
           )}
 
-          {reaction && reaction.questionId === question.id && (
-            <section
-              aria-live="polite"
-              className="rounded-xl border border-blue-500/40 bg-blue-500/10 p-4"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-blue-300">
-                  Intervio Interviewer Reaction · English
-                </p>
-                {speech.ttsSupported && (
-                  <button
-                    type="button"
-                    onClick={() => (speech.speaking ? stopSpeaking() : speak(reaction.text))}
-                    className="h-7 rounded-md bg-slate-800 px-2.5 text-xs font-medium text-blue-300 hover:bg-slate-700"
-                  >
-                    {speech.speaking ? 'Stop' : 'Replay reaction'}
-                  </button>
-                )}
-              </div>
-              <p className="mt-2 text-sm leading-6 text-white">{reaction.text}</p>
-              {reaction.followUpQuestionText && (
-                <p className="mt-3 rounded-md bg-slate-900/80 p-3 text-sm leading-6 text-blue-100">
-                  Follow-up: {reaction.followUpQuestionText}
-                </p>
-              )}
-              <div className="mt-3 flex justify-end">
-                <button type="button" className={primaryBtn} onClick={() => void continueAfterReaction()}>
-                  {reaction.nextIdx === null
-                    ? activeRound && activeRound.order < interview.rounds.length
-                      ? 'Finish round'
-                      : 'Finish interview'
-                    : 'Continue to next question'}
-                </button>
-              </div>
-            </section>
-          )}
-
           {actionError && (
-            <div role="alert" className="rounded-md bg-red-500/10 px-3 py-2 text-sm text-red-300">
+            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
               {actionError}
               {needsEvaluation && (
                 <button className="ml-3 font-semibold underline" onClick={() => void runEvaluation()}>
@@ -928,53 +920,29 @@ export function InterviewRoom() {
           )}
 
           {allAnswered && needsEvaluation && !actionError && !reaction && (
-            <div className="rounded-xl border border-blue-500/30 bg-blue-500/10 p-4">
-              <p className="text-sm text-slate-200">All questions are answered. Get your score and feedback.</p>
+            <div className="rounded-2xl border border-indigo-200 bg-indigo-50/75 p-5">
+              <p className="text-xs font-medium text-slate-700">
+                All questions are answered. Get your score and detailed feedback.
+              </p>
               <button className={`${primaryBtn} mt-3`} onClick={() => void runEvaluation()}>
                 Get my evaluation
               </button>
             </div>
           )}
 
-          {!reaction && !isCodingRound && (
-            <div className="flex flex-wrap justify-between gap-2">
-              <button className={ghostBtn} onClick={() => goTo(Math.max(0, idx - 1))} disabled={idx === 0 || saving}>
+          {!reaction && !isCodingRound && isAnswered && (
+            <div className="flex justify-between gap-2">
+              <button className={secondaryBtn} onClick={() => goTo(Math.max(0, idx - 1))} disabled={idx === 0}>
                 Previous
               </button>
-              <div className="flex gap-2">
-                {isAssessmentRound ? (
-                  isAnswered && (
-                    <button
-                      className={primaryBtn}
-                      onClick={() => goTo(Math.min(roundQuestions.length - 1, idx + 1))}
-                      disabled={idx === roundQuestions.length - 1}
-                    >
-                      Next question
-                    </button>
-                  )
-                ) : isAnswered ? (
-                  <button
-                    className={primaryBtn}
-                    onClick={() => goTo(Math.min(roundQuestions.length - 1, idx + 1))}
-                    disabled={idx === roundQuestions.length - 1}
-                  >
-                    Next question
-                  </button>
-                ) : (
-                  <>
-                    <button className={ghostBtn} onClick={skip} disabled={saving}>
-                      Skip
-                    </button>
-                    <button className={primaryBtn} onClick={() => void submit()} disabled={saving || !draft.trim()}>
-                      {saving ? 'Reviewing…' : isLast ? 'Submit and finish' : 'Submit answer'}
-                    </button>
-                  </>
-                )}
-              </div>
+              <button
+                className={primaryBtn}
+                onClick={() => goTo(Math.min(roundQuestions.length - 1, idx + 1))}
+                disabled={idx === roundQuestions.length - 1}
+              >
+                Next question
+              </button>
             </div>
-          )}
-          {!isAssessmentRound && !isCodingRound && (
-            <p className="text-right text-xs text-slate-500">Tip: Ctrl + Enter submits your answer.</p>
           )}
         </div>
       </div>
