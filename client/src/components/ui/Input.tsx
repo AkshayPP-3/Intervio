@@ -12,20 +12,20 @@ export function Input({ label, error, hint, className = '', id, ...rest }: Input
   const inputId = id ?? auto
   return (
     <div className={className}>
-      <label htmlFor={inputId} className="block text-[11px] font-semibold text-slate-300">
+      <label htmlFor={inputId} className="block text-xs font-semibold text-slate-700">
         {label}
       </label>
       <input
         id={inputId}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined}
-        className={`mt-1 h-9 w-full rounded-md border bg-slate-900 px-3 text-xs text-slate-100 outline-none placeholder:text-slate-500 focus:border-blue-400 disabled:opacity-60 ${
-          error ? 'border-red-500/70' : 'border-slate-700'
+        className={`mt-1.5 h-10 w-full rounded-xl border bg-white px-3 text-xs text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 disabled:bg-slate-50 disabled:opacity-60 ${
+          error ? 'border-red-400' : 'border-slate-200'
         }`}
         {...rest}
       />
       {error ? (
-        <p id={`${inputId}-error`} className="mt-1 text-[11px] text-red-300">
+        <p id={`${inputId}-error`} className="mt-1 text-[11px] text-red-600">
           {error}
         </p>
       ) : hint ? (
