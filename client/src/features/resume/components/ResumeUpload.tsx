@@ -45,14 +45,16 @@ export function ResumeUpload({ uploading, onUpload, error }: ResumeUploadProps) 
           setDragging(false)
           if (!uploading) take(e.dataTransfer.files[0])
         }}
-        className={`cursor-pointer rounded-lg border-2 border-dashed p-8 text-center transition ${
-          dragging ? 'border-blue-400 bg-blue-500/10' : 'border-slate-700 hover:border-slate-500'
+        className={`cursor-pointer rounded-2xl border-2 border-dashed p-8 text-center transition ${
+          dragging ? 'border-indigo-400 bg-indigo-50/70' : 'border-slate-200 bg-slate-50/40 hover:border-indigo-300'
         } ${uploading ? 'cursor-wait opacity-70' : ''}`}
       >
-        <p className="text-xs font-semibold text-white">{uploading ? 'Uploading…' : 'Drag a file here or click to upload'}</p>
-        <p className="mt-1 text-[11px] text-slate-400">PDF, DOC or DOCX, up to 5 MB</p>
+        <p className="text-xs font-semibold text-slate-900">
+          {uploading ? 'Uploading…' : 'Drag a file here or click to upload'}
+        </p>
+        <p className="mt-1 text-[11px] text-slate-500">PDF, DOC or DOCX, up to 5 MB</p>
         {!uploading && (
-          <Button size="sm" variant="secondary" className="mt-3" tabIndex={-1}>
+          <Button size="sm" variant="secondary" className="mt-3.5" tabIndex={-1}>
             Choose file
           </Button>
         )}
@@ -63,12 +65,12 @@ export function ResumeUpload({ uploading, onUpload, error }: ResumeUploadProps) 
           accept=".pdf,.doc,.docx"
           onChange={(e) => {
             take(e.target.files?.[0])
-            e.target.value = '' // lets you pick the same file again
+            e.target.value = ''
           }}
         />
       </div>
       {shown && (
-        <p role="alert" className="mt-2 rounded-md bg-red-500/10 px-3 py-2 text-xs text-red-300">
+        <p role="alert" className="mt-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2 text-xs text-red-700">
           {shown}
         </p>
       )}
