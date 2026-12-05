@@ -4,25 +4,23 @@ type CamState = 'starting' | 'on' | 'off' | 'denied' | 'unsupported' | 'unavaila
 
 type Props = {
   status: 'speaking' | 'listening' | 'idle'
-  subtitle?: string | null
-  subtitleLabel?: string
   autoStart?: boolean
 }
 
 const MESSAGES: Record<Exclude<CamState, 'on'>, string> = {
   starting: 'Starting camera…',
-  off: 'Camera is off',
-  denied: 'Camera access is blocked. Allow it in your browser, then press “Turn on camera”.',
-  unsupported: 'Camera is not available in this browser or on this connection (HTTPS is required).',
-  unavailable: 'No camera was found on this device.',
-  error: 'Could not start the camera. It may be in use by another app.',
+  off: 'Camera preview (optional)',
+  denied: 'Camera access blocked. Allow permission to preview.',
+  unsupported: 'Camera preview unavailable in this browser.',
+  unavailable: 'No camera found on this device.',
+  error: 'Camera is currently unavailable.',
 }
 
 const cameraSupported = () =>
   typeof navigator !== 'undefined' && typeof navigator.mediaDevices?.getUserMedia === 'function'
 
 /** Self-view only. Nothing from the camera is recorded or uploaded. */
-export function CameraPanel({ status, subtitle, subtitleLabel = 'Subtitles · English', autoStart = true }: Props) {
+export function CameraPanel({ status, autoStart = true }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const attemptRef = useRef(0)
@@ -43,7 +41,7 @@ export function CameraPanel({ status, subtitle, subtitleLabel = 'Subtitles · En
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false })
       if (attempt !== attemptRef.current) {
-        stream.getTracks().forEach((t) => t.stop()) // superseded or unmounted
+        stream.getTracks().forEach((t) => t.stop())
         return
       }
       streamRef.current = stream
@@ -75,10 +73,10 @@ export function CameraPanel({ status, subtitle, subtitleLabel = 'Subtitles · En
     }
   }
 
-  const label = status === 'speaking' ? 'Speaking' : status === 'listening' ? 'Listening to you' : 'Ready'
+  const statusLabel = status === 'speaking' ? 'Speaking' : status === 'listening' ? 'Listening' : 'Ready'
 
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-slate-700 bg-slate-900">
+    <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-slate-900 shadow-sm">
       <video
         ref={videoRef}
         autoPlay
@@ -89,21 +87,16 @@ export function CameraPanel({ status, subtitle, subtitleLabel = 'Subtitles · En
       />
 
       {state !== 'on' && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
-          <div className="flex size-14 items-center justify-center rounded-full bg-slate-800 text-slate-400">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
-              <path d="M15 10l5-3v10l-5-3z" />
-              <rect x="3" y="6" width="12" height="12" rx="2" />
-            </svg>
-          </div>
-          <p className="max-w-xs text-sm text-slate-300">{MESSAGES[state]}</p>
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 p-6 text-center">
+          <p className="max-w-xs text-xs font-medium text-slate-300">{MESSAGES[state]}</p>
           {state !== 'starting' && state !== 'unsupported' && (
             <button
+              type="button"
               onClick={() => {
                 setState('starting')
                 void start()
               }}
-              className="h-8 rounded-md bg-blue-500 px-3 text-xs font-semibold text-white hover:bg-blue-400"
+              className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-[11px] font-medium text-slate-200 transition hover:bg-slate-700"
             >
               Turn on camera
             </button>
@@ -111,33 +104,26 @@ export function CameraPanel({ status, subtitle, subtitleLabel = 'Subtitles · En
         </div>
       )}
 
-      {subtitle && (
-        <div
-          aria-live="polite"
-          className="pointer-events-none absolute inset-x-3 bottom-14 rounded-lg border border-slate-700/80 bg-slate-950/85 px-3 py-2 backdrop-blur-sm"
-        >
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-blue-300">{subtitleLabel}</p>
-          <p className="mt-0.5 line-clamp-3 text-xs leading-5 text-white">{subtitle}</p>
-        </div>
-      )}
-
-      <div className="absolute bottom-3 left-3 flex items-center gap-2 rounded-full bg-slate-950/80 py-1.5 pl-1.5 pr-3 text-xs text-white">
+      <div className="absolute bottom-3 left-3 flex items-center gap-2 rounded-full bg-slate-950/75 py-1 pl-1.5 pr-3 text-[11px] font-medium text-slate-200 backdrop-blur-xs">
         <span
-          className={`flex size-6 items-center justify-center rounded-full bg-blue-500 text-[10px] font-bold ${
-            status === 'speaking' ? 'animate-pulse' : ''
+          className={`size-2 rounded-full ${
+            status === 'speaking'
+              ? 'animate-pulse bg-indigo-400'
+              : status === 'listening'
+                ? 'animate-pulse bg-emerald-400'
+                : 'bg-slate-400'
           }`}
-        >
-          AI
-        </span>
-        Intervio interviewer · {label}
+        />
+        Intervio · {statusLabel}
       </div>
 
       {state === 'on' && (
         <button
+          type="button"
           onClick={toggle}
-          className="absolute bottom-3 right-3 rounded-full bg-slate-950/80 px-3 py-1.5 text-xs text-white hover:bg-slate-800"
+          className="absolute bottom-3 right-3 rounded-full bg-slate-950/75 px-3 py-1 text-[11px] font-medium text-slate-200 backdrop-blur-xs transition hover:bg-slate-800"
         >
-          Turn off camera
+          Turn off
         </button>
       )}
     </div>
