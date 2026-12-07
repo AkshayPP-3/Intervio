@@ -32,6 +32,24 @@ export type CodeReview = {
   improvements: string[]
 }
 
+export type CodeTestResult = {
+  index: number
+  passed: boolean
+  verdict: string
+  stdout: string
+  diagnostic: string | null
+}
+
+export type CodingRunReport = {
+  sampleResults: CodeTestResult[]
+  customResults: CodeTestResult[]
+  hidden: { passed: number; total: number }
+  passed: number
+  total: number
+  compileError: string | null
+  canSubmit: boolean
+}
+
 function isCodeReview(value: unknown): value is CodeReview {
   if (typeof value !== 'object' || value === null) return false
   const result = value as Record<string, unknown>
@@ -55,11 +73,20 @@ export function parseCodeReview(value: unknown): CodeReview | null {
   return isCodeReview(value) ? value : null
 }
 
+export async function runCodeSolution(input: {
+  questionId: string
+  language: string
+  code: string
+  customTestCases: { input: string; expectedOutput: string }[]
+}): Promise<CodingRunReport> {
+  return api.post('/answers/code/run', input)
+}
+
 export async function submitCodeSolution(input: {
   questionId: string
   language: string
   code: string
-}): Promise<{ answer: Answer; evaluation: CodeReview }> {
+}): Promise<{ answer: Answer; evaluation: CodeReview; tests: CodingRunReport }> {
   return api.post('/answers/code', input)
 }
 
