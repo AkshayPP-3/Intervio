@@ -18,10 +18,10 @@ const streams = [
 ]
 
 const templates = [
-  { name: 'Campus placement', detail: 'Full mock · Beginner', role: 'Software Engineer', difficulty: 'Beginner' },
-  { name: 'Product company', detail: 'Technical · Advanced', role: 'Product Engineer', difficulty: 'Advanced' },
-  { name: 'Service company', detail: 'Full mock · Intermediate', role: 'Software Developer', difficulty: 'Intermediate' },
-  { name: 'Startup specialist', detail: 'HR and Behavioural · Intermediate', role: 'Startup Specialist', difficulty: 'Intermediate' },
+  { name: 'Campus placement', detail: 'Full mock · Beginner', role: 'Software Engineer', stream: 'Full mock', difficulty: 'Beginner' },
+  { name: 'Product company', detail: 'Technical · Advanced', role: 'Product Engineer', stream: 'Technical', difficulty: 'Advanced' },
+  { name: 'Service company', detail: 'Full mock · Intermediate', role: 'Software Developer', stream: 'Full mock', difficulty: 'Intermediate' },
+  { name: 'Startup specialist', detail: 'HR and Behavioural · Intermediate', role: 'Startup Specialist', stream: 'HR and Behavioural', difficulty: 'Intermediate' },
 ]
 
 const roundOptions = [
@@ -47,6 +47,18 @@ const defaultFresherRounds = [
   'HR_BEHAVIORAL',
 ] as const
 
+const recommendedRounds: Record<string, string[]> = {
+  Frontend: ['TECHNICAL_MCQ', 'CODING', 'CORE_TECHNICAL', 'PROJECTS_RESUME', 'APTITUDE', 'HR_BEHAVIORAL'],
+  Backend: ['CORE_TECHNICAL', 'CODING', 'SQL_DATABASE', 'SYSTEM_DESIGN', 'TECHNICAL_MCQ', 'APTITUDE', 'HR_BEHAVIORAL'],
+  'Full mock': [...defaultFresherRounds],
+  Aptitude: ['APTITUDE', 'TECHNICAL_MCQ', 'COMMUNICATION_MANAGERIAL', 'HR_BEHAVIORAL'],
+  Communication: ['COMMUNICATION_MANAGERIAL', 'HR_BEHAVIORAL', 'PROJECTS_RESUME', 'APTITUDE', 'CORE_TECHNICAL'],
+  Technical: ['TECHNICAL_MCQ', 'CODING', 'CORE_TECHNICAL', 'SPECIALIZED', 'PROJECTS_RESUME', 'APTITUDE', 'HR_BEHAVIORAL'],
+  'HR and Behavioural': ['HR_BEHAVIORAL', 'COMMUNICATION_MANAGERIAL', 'PROJECTS_RESUME', 'APTITUDE'],
+  'System Design': ['SYSTEM_DESIGN', 'CORE_TECHNICAL', 'SQL_DATABASE', 'CODING', 'PROJECTS_RESUME', 'HR_BEHAVIORAL'],
+  'Group Discussion': ['COMMUNICATION_MANAGERIAL', 'HR_BEHAVIORAL', 'APTITUDE', 'PROJECTS_RESUME'],
+}
+
 type InterviewSetupProps = {
   /** Pre-select a role, e.g. from a link like /interviews/new?role=Backend%20Developer */
   initialRole?: string
@@ -56,13 +68,14 @@ type InterviewSetupProps = {
 export function InterviewSetup({ initialRole }: InterviewSetupProps) {
   const navigate = useNavigate()
   const startRole = initialRole?.trim() || 'Software Engineer'
+  const initialStream = streams.find((stream) => stream.role === startRole)?.name ?? 'Full mock'
   const [title, setTitle] = useState('')
   const [role, setRole] = useState(startRole)
   const [difficulty, setDifficulty] = useState('Beginner')
   const [language, setLanguage] = useState('English')
   const [experienceLevel, setExperienceLevel] = useState('Fresher')
   const [interviewStyle, setInterviewStyle] = useState('Generic')
-  const [roundTypes, setRoundTypes] = useState<string[]>([...defaultFresherRounds])
+  const [roundTypes, setRoundTypes] = useState<string[]>(() => [...recommendedRounds[initialStream]])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [activeStream, setActiveStream] = useState(() => streams.find((s) => s.role === startRole)?.name ?? '')
@@ -70,6 +83,7 @@ export function InterviewSetup({ initialRole }: InterviewSetupProps) {
   function selectStream(stream: (typeof streams)[number]) {
     setActiveStream(stream.name)
     setRole(stream.role)
+    setRoundTypes([...recommendedRounds[stream.name]])
   }
 
   function moveRound(type: string, toIndex: number) {
@@ -85,8 +99,9 @@ export function InterviewSetup({ initialRole }: InterviewSetupProps) {
   }
 
   function selectTemplate(template: (typeof templates)[number]) {
+    const stream = streams.find((item) => item.name === template.stream)
+    if (stream) selectStream(stream)
     setRole(template.role)
-    setActiveStream('')
     setDifficulty(template.difficulty)
     setExperienceLevel(template.difficulty === 'Advanced' ? 'Experienced' : template.difficulty)
   }
@@ -203,8 +218,11 @@ export function InterviewSetup({ initialRole }: InterviewSetupProps) {
 
           <fieldset className="border-t border-slate-100 pt-4 sm:col-span-2">
             <legend className="text-xs font-semibold text-slate-700">
-              Interview rounds · {roundTypes.length} selected
+              Recommended round order · {roundTypes.length} selected
             </legend>
+            <p className="mt-1 text-[11px] text-slate-500">
+              {activeStream ? `Recommended for ${activeStream}. Reorder or edit the rounds below.` : 'Reorder or edit the rounds below.'}
+            </p>
             {roundTypes.length > 0 && (
               <ol aria-label="Selected round order" className="mt-2.5 flex flex-wrap gap-2">
                 {roundTypes.map((type, index) => {
