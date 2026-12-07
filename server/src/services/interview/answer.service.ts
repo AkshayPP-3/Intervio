@@ -4,6 +4,8 @@ import {
   evaluateCodeSubmission,
   reactToInterviewAnswer,
 } from "../ai/gemini.service.js";
+import { detectCodeLanguage, executeSandboxedCode, runnerLanguageName } from "./code-runner.service.js";
+import type { RunnerLanguage } from "./code-runner.service.js";
 
 interface CreateAnswerData {
   questionId: string;
@@ -13,6 +15,150 @@ interface CreateAnswerData {
 }
 
 const SKIP_ANSWER_TEXT = "I would like to skip this question.";
+
+type CodeTestCase = { input: string; expectedOutput: string };
+
+type PublicCodeTestResult = {
+  index: number;
+  passed: boolean;
+  verdict: string;
+  stdout: string;
+  diagnostic: string | null;
+};
+
+export type CodingRunReport = {
+  sampleResults: PublicCodeTestResult[];
+  customResults: PublicCodeTestResult[];
+  hidden: { passed: number; total: number };
+  passed: number;
+  total: number;
+  compileError: string | null;
+  canSubmit: boolean;
+};
+
+function readStoredTestCases(value: unknown, limit: number): CodeTestCase[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((item): CodeTestCase | null => {
+      if (typeof item !== "object" || item === null) return null;
+      const testCase = item as Record<string, unknown>;
+      if (typeof testCase.input !== "string" || typeof testCase.output !== "string") return null;
+      return { input: testCase.input.slice(0, 5000), expectedOutput: testCase.output.slice(0, 2000) };
+    })
+    .filter((item): item is CodeTestCase => item !== null)
+    .slice(0, limit);
+}
+
+async function mapConcurrent<T, R>(items: T[], concurrency: number, run: (item: T) => Promise<R>): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let nextIndex = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+      while (nextIndex < items.length) {
+        const index = nextIndex++;
+        const item = items[index];
+        if (item !== undefined) results[index] = await run(item);
+      }
+    }),
+  );
+  return results;
+}
+
+export const runCodingCode = async (data: {
+  userId: string;
+  questionId: string;
+  language: RunnerLanguage;
+  code: string;
+  customTestCases?: CodeTestCase[];
+}): Promise<CodingRunReport> => {
+  const question = await prisma.question.findFirst({
+    where: {
+      id: data.questionId,
+      round: { roundType: "CODING", status: "IN_PROGRESS" },
+      interview: { userId: data.userId },
+    },
+    include: {
+      round: true,
+      interview: { select: { role: true, difficulty: true } },
+      answer: true,
+    },
+  });
+
+  if (!question?.round) throw new appError("Active coding problem not found", 404);
+  if (question.answer) throw new appError("A solution has already been submitted for this problem", 409);
+
+  const storedProblem =
+    typeof question.choices === "object" && question.choices !== null && !Array.isArray(question.choices)
+      ? question.choices as Record<string, unknown>
+      : {};
+  const samples = readStoredTestCases(storedProblem.examples, 4);
+  const hidden = readStoredTestCases(storedProblem.hiddenTestCases, 6);
+  const custom = (data.customTestCases ?? []).slice(0, 3);
+  const testCases = [
+    ...samples.map((testCase) => ({ ...testCase, kind: "sample" as const })),
+    ...hidden.map((testCase) => ({ ...testCase, kind: "hidden" as const })),
+    ...custom.map((testCase) => ({ ...testCase, kind: "custom" as const })),
+  ];
+  if (testCases.length === 0) throw new appError("This problem has no runnable test cases yet.", 422);
+
+  const detectedLanguage = detectCodeLanguage(data.code);
+  if (detectedLanguage && detectedLanguage !== data.language) {
+    const message = `This looks like ${runnerLanguageName(detectedLanguage)} code, but ${runnerLanguageName(data.language)} is selected. Choose ${runnerLanguageName(detectedLanguage)} or rewrite the code in ${runnerLanguageName(data.language)}.`;
+    return {
+      sampleResults: samples.slice(0, 1).map((_, index) => ({
+        index: index + 1,
+        passed: false,
+        verdict: "Language mismatch",
+        stdout: "",
+        diagnostic: message,
+      })),
+      customResults: [],
+      hidden: { passed: 0, total: hidden.length },
+      passed: 0,
+      total: samples.length + hidden.length,
+      compileError: message,
+      canSubmit: false,
+    };
+  }
+
+  const executions = await mapConcurrent(testCases, 3, (testCase) =>
+    executeSandboxedCode({
+      language: data.language,
+      code: data.code,
+      stdin: testCase.input,
+      expectedOutput: testCase.expectedOutput,
+    }),
+  );
+  const toPublicResult = (execution: (typeof executions)[number], index: number): PublicCodeTestResult => ({
+    index: index + 1,
+    passed: execution.passed,
+    verdict: execution.status,
+    stdout: execution.stdout,
+    diagnostic: execution.diagnostic,
+  });
+
+  const sampleExecutions = executions.slice(0, samples.length);
+  const hiddenExecutions = executions.slice(samples.length, samples.length + hidden.length);
+  const customExecutions = executions.slice(samples.length + hidden.length);
+  const blockingExecution = executions.find((execution) => execution.hasExecutionError);
+  const compileError = blockingExecution
+    ? `${runnerLanguageName(data.language)} could not run this code. It may be written in another language or contain a syntax/runtime error. Select the matching language or fix the code.${blockingExecution.diagnostic ? `\n${blockingExecution.diagnostic}` : ""}`.slice(0, 2800)
+    : null;
+  const passed = [...sampleExecutions, ...hiddenExecutions].filter((execution) => execution.passed).length;
+
+  return {
+    sampleResults: sampleExecutions.map(toPublicResult),
+    customResults: customExecutions.map(toPublicResult),
+    hidden: {
+      passed: hiddenExecutions.filter((execution) => execution.passed).length,
+      total: hiddenExecutions.length,
+    },
+    passed,
+    total: sampleExecutions.length + hiddenExecutions.length,
+    compileError,
+    canSubmit: compileError === null,
+  };
+};
 
 export const createAnswer = async (data: CreateAnswerData) => {
   const question = await prisma.question.findUnique({
@@ -162,9 +308,12 @@ export const createAnswer = async (data: CreateAnswerData) => {
 export const submitCodeAnswer = async (data: {
   userId: string;
   questionId: string;
-  language: string;
+  language: RunnerLanguage;
   code: string;
 }) => {
+  const tests = await runCodingCode(data);
+  if (!tests.canSubmit) throw new appError(tests.compileError ?? "Fix the code before submitting.", 422);
+
   const question = await prisma.question.findFirst({
     where: {
       id: data.questionId,
@@ -187,6 +336,7 @@ export const submitCodeAnswer = async (data: {
     language: data.language,
     problem: question.questionText,
     code: data.code,
+    testSummary: { passed: tests.passed, total: tests.total },
   });
 
   const details = {
@@ -232,7 +382,7 @@ export const submitCodeAnswer = async (data: {
     }),
   ]);
 
-  return { answer, evaluation };
+  return { answer, evaluation, tests };
 };
 export const getAnswerByQuestion = async (questionId: string) => {
   const answer = await prisma.answer.findUnique({
