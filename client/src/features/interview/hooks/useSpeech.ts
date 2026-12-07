@@ -299,14 +299,20 @@ export function useSpeech(locale: string, onFinalText: (chunk: string) => void, 
 
   const speak = useCallback(
     (text: string) => {
-      if (!ttsSupported || !text.trim()) return
+      const cleaned = text
+        .replace(/^\s*#{1,6}\s*/gm, '')
+        .replace(/```[\s\S]*?```/g, ' ')
+        .replace(/[`*_~>#]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+      if (!ttsSupported || !cleaned) return
       stopSpeaking()
       const token = speakTokenRef.current
 
       if (useSarvam) {
         setVoiceMissing(false)
         setSpeaking(true)
-        void synthesizeSpeech(text)
+        void synthesizeSpeech(cleaned)
           .then(({ audioBase64, mimeType }) => {
             if (token !== speakTokenRef.current) return
             const audio = new Audio(`data:${mimeType};base64,${audioBase64}`)
@@ -315,19 +321,19 @@ export function useSpeech(locale: string, onFinalText: (chunk: string) => void, 
               if (token === speakTokenRef.current) setSpeaking(false)
             }
             audio.onerror = () => {
-              if (token === speakTokenRef.current) speakWithBrowser(text, token)
+              if (token === speakTokenRef.current) speakWithBrowser(cleaned, token)
             }
             void audio.play().catch(() => {
-              if (token === speakTokenRef.current) speakWithBrowser(text, token)
+              if (token === speakTokenRef.current) speakWithBrowser(cleaned, token)
             })
           })
           .catch(() => {
-            if (token === speakTokenRef.current) speakWithBrowser(text, token)
+            if (token === speakTokenRef.current) speakWithBrowser(cleaned, token)
           })
         return
       }
 
-      speakWithBrowser(text, token)
+      speakWithBrowser(cleaned, token)
     },
     [speakWithBrowser, stopSpeaking, ttsSupported, useSarvam],
   )
