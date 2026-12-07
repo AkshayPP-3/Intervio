@@ -198,6 +198,7 @@ export const submitCodeAnswer = async (data: {
     timeComplexity: evaluation.timeComplexity,
     spaceComplexity: evaluation.spaceComplexity,
     feedback: evaluation.feedback,
+    expectedAnswer: evaluation.expectedAnswer,
     strengths: evaluation.strengths,
     improvements: evaluation.improvements,
   };
