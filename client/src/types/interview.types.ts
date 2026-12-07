@@ -49,6 +49,39 @@ export type Interview = {
   updatedAt: string
 }
 
+export type CodingProblemCompany = {
+  name: string
+  frequency?: number
+}
+
+export type CodingProblemExample = {
+  input: string
+  output: string
+  explanation?: string
+}
+
+export type CodingProblem = {
+  kind: 'CODING_PROBLEM'
+  title: string
+  difficulty: 'Easy' | 'Medium' | 'Hard'
+  platform: string
+  topics: string[]
+  companies: CodingProblemCompany[]
+  statement: string[]
+  examples: CodingProblemExample[]
+  constraints: string[]
+  hint?: string
+  followUp?: string
+}
+
+export type QuestionReview = {
+  expectedAnswer: string
+  mistakeFeedback: string
+  isCorrect?: boolean
+  marksAwarded?: number
+  maxMarks?: number
+}
+
 export type Question = {
   id: string
   interviewId: string
@@ -58,6 +91,8 @@ export type Question = {
   questionType: string | null
   order: number
   choices?: string[] | null
+  codingProblem?: CodingProblem | null
+  correctOptionIndex?: number | null
   answer?: Answer | null
 }
 
@@ -92,6 +127,7 @@ export type InterviewDetail = Omit<Interview, 'updatedAt'> & {
   questions: Question[]
   rounds: InterviewRound[]
   evaluation: Evaluation | null
+  questionReviews?: Record<string, QuestionReview>
 }
 
 export type DashboardData = {
