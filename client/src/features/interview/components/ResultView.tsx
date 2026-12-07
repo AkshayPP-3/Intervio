@@ -2,7 +2,9 @@ import { Button } from '../../../components/ui/Button'
 import { FeedbackSection } from '../../evaluation/components/FeedbackSection'
 import { ScoreCard } from '../../evaluation/components/ScoreCard'
 import { weakestTip } from '../../evaluation/evaluation.service'
+import { extractRoundMarks } from '../interview.service'
 import type { Evaluation, InterviewDetail, Question } from '../interview.service'
+import { QuestionReviewList } from './QuestionReviewList'
 
 type Props = {
   interview: InterviewDetail
@@ -72,42 +74,51 @@ export function ResultView({ interview, questions, answers, evaluation, busy, er
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
           <h2 className="text-sm font-semibold text-slate-900">Round-wise results</h2>
           <ol className="mt-3 space-y-2.5">
-            {interview.rounds.map((round) => (
-              <li key={round.id} className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-semibold text-slate-900">
-                    {round.order}. {round.title}
-                  </p>
-                  {round.evaluation?.overallScore != null ? (
-                    <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700">
-                      {Math.round(round.evaluation.overallScore)}/100
-                    </span>
-                  ) : (
-                    <span className="text-[11px] text-slate-400">Included in overall score</span>
+            {interview.rounds.map((round) => {
+              const marks = extractRoundMarks(round)
+              return (
+                <li key={round.id} className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-slate-900">
+                      {round.order}. {round.title}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {marks && (
+                        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-teal-700">
+                          {marks.points} / {marks.maxPoints} marks
+                        </span>
+                      )}
+                      {round.evaluation?.overallScore != null ? (
+                        <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700">
+                          {Math.round(round.evaluation.overallScore)}/100
+                        </span>
+                      ) : (
+                        <span className="text-[11px] text-slate-400">Included in overall score</span>
+                      )}
+                    </div>
+                  </div>
+                  {round.evaluation?.feedback && (
+                    <p className="mt-2 text-xs leading-5 text-slate-600">{round.evaluation.feedback}</p>
                   )}
-                </div>
-                {round.evaluation?.feedback && (
-                  <p className="mt-2 text-xs leading-5 text-slate-600">{round.evaluation.feedback}</p>
-                )}
-              </li>
-            ))}
+                </li>
+              )
+            })}
           </ol>
         </section>
       )}
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-        <h2 className="text-sm font-semibold text-slate-900">Question review</h2>
-        <ol className="mt-3 space-y-3">
-          {questions.map((q, i) => (
-            <li key={q.id} className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4">
-              <p className="text-[11px] font-semibold text-indigo-600">Question {i + 1}</p>
-              <p className="mt-1 text-xs font-semibold text-slate-900">{q.questionText}</p>
-              <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-slate-600">
-                {answers[q.id] ?? 'No answer recorded.'}
-              </p>
-            </li>
-          ))}
-        </ol>
+        <h2 className="text-sm font-semibold text-slate-900">Question review &amp; expected answers</h2>
+        <p className="mt-0.5 text-xs text-slate-500">
+          Compare your answers against detailed model solutions and review where to improve.
+        </p>
+        <div className="mt-3">
+          <QuestionReviewList
+            questions={questions}
+            answers={answers}
+            questionReviews={interview.questionReviews}
+          />
+        </div>
       </section>
     </div>
   )
