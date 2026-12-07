@@ -832,6 +832,8 @@ export function InterviewRoom() {
           {isCodingRound ? (
             <CodingSubmission
               questionId={question.id}
+              examples={question.codingProblem?.examples ?? []}
+              hiddenTestCount={question.codingProblem?.hiddenTestCount ?? 0}
               savedCode={question.answer?.submittedCode ?? (isAnswered ? answered : null)}
               savedLanguage={question.answer?.codeLanguage}
               review={codingReview ?? parseCodeReview(activeRound?.evaluation?.details)}
