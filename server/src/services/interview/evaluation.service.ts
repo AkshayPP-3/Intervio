@@ -1,6 +1,7 @@
 import { prisma } from "../../config/prisma.js";
 import appError from "../../utils/appError.js";
-import { evaluateInterview } from "../ai/gemini.service.js";
+import { evaluateInterview, reviewInterviewQuestions } from "../ai/gemini.service.js";
+import type { QuestionReviewItem } from "../ai/gemini.service.js";
 
 interface CreateEvaluationData {
   interviewId: string;
@@ -221,8 +222,47 @@ export const createAIEvaluation = async (
       })),
   };
 
-  // Send interview to Gemini
-  const result = await evaluateInterview(evaluationData);
+  // Send interview to Intervio AI + generate detailed per-question reviews per round in parallel
+  const roundsNeedingQuestionReview = interview.rounds.filter((round) => {
+    const existingDetails =
+      typeof round.evaluation?.details === "object" && round.evaluation.details !== null
+        ? (round.evaluation.details as Record<string, unknown>)
+        : null;
+    if (round.roundType === "CODING" && existingDetails && typeof existingDetails.expectedAnswer === "string") {
+      return false;
+    }
+    return round.questions.length > 0;
+  });
+
+  const [result, roundReviewEntries] = await Promise.all([
+    evaluateInterview(evaluationData),
+    Promise.all(
+      roundsNeedingQuestionReview.map(async (round) => {
+        try {
+          const items = await reviewInterviewQuestions({
+            role: interview.role,
+            difficulty: interview.difficulty,
+            language: interview.language,
+            roundType: round.roundType,
+            roundTitle: round.title,
+            questions: round.questions.map((q) => ({
+              questionId: q.id,
+              questionText: q.questionText,
+              answerText: q.answer?.answerText ?? "",
+              choices: Array.isArray(q.choices) ? (q.choices as string[]) : null,
+              correctOptionIndex: q.correctOptionIndex,
+            })),
+          });
+          return [round.id, items] as const;
+        } catch (err) {
+          console.warn(`Question review skipped for round ${round.id}:`, err);
+          return [round.id, [] as QuestionReviewItem[]] as const;
+        }
+      }),
+    ),
+  ]);
+
+  const reviewsByRoundId = new Map<string, QuestionReviewItem[]>(roundReviewEntries);
 
   return prisma.$transaction(async (tx) => {
     const evaluation = await tx.evaluation.create({
@@ -239,6 +279,8 @@ export const createAIEvaluation = async (
     });
 
     for (const roundResult of result.roundEvaluations) {
+      const round = interview.rounds.find((r) => r.id === roundResult.roundId);
+      const questionReviews = reviewsByRoundId.get(roundResult.roundId) ?? [];
       await tx.interviewRoundEvaluation.upsert({
         where: { roundId: roundResult.roundId },
         create: {
@@ -247,7 +289,8 @@ export const createAIEvaluation = async (
           details: {
             strengths: roundResult.strengths,
             weaknesses: roundResult.weaknesses,
-          },
+            ...(questionReviews.length > 0 ? { questionReviews } : {}),
+          } as unknown as object,
           feedback: roundResult.feedback,
           strengths: JSON.stringify(roundResult.strengths),
           weaknesses: JSON.stringify(roundResult.weaknesses),
@@ -255,12 +298,60 @@ export const createAIEvaluation = async (
         update: {
           overallScore: roundResult.overallScore,
           details: {
+            ...(typeof round?.evaluation?.details === "object" && round.evaluation.details !== null
+              ? (round.evaluation.details as Record<string, unknown>)
+              : {}),
             strengths: roundResult.strengths,
             weaknesses: roundResult.weaknesses,
-          },
+            ...(questionReviews.length > 0 ? { questionReviews } : {}),
+          } as unknown as object,
           feedback: roundResult.feedback,
           strengths: JSON.stringify(roundResult.strengths),
           weaknesses: JSON.stringify(roundResult.weaknesses),
+        },
+      });
+    }
+
+    // Merge questionReviews into pre-evaluated deterministic rounds (APTITUDE / TECHNICAL_MCQ / timed-out CODING)
+    for (const round of interview.rounds) {
+      if (result.roundEvaluations.some((r) => r.roundId === round.id)) continue;
+      const rawReviews = reviewsByRoundId.get(round.id);
+      if (!rawReviews || rawReviews.length === 0) continue;
+
+      const isMcq = round.roundType === "APTITUDE" || round.roundType === "TECHNICAL_MCQ";
+      const enrichedReviews = rawReviews.map((rev) => {
+        if (!isMcq) return rev;
+        const q = round.questions.find((item) => item.id === rev.questionId);
+        const isCorrect = q ? q.answer?.answerText === String(q.correctOptionIndex) : false;
+        return {
+          ...rev,
+          isCorrect,
+          marksAwarded: isCorrect ? 1 : 0,
+          maxMarks: 1,
+        };
+      });
+
+      const existingDetails =
+        typeof round.evaluation?.details === "object" && round.evaluation.details !== null
+          ? (round.evaluation.details as Record<string, unknown>)
+          : {};
+
+      await tx.interviewRoundEvaluation.upsert({
+        where: { roundId: round.id },
+        create: {
+          roundId: round.id,
+          overallScore: round.evaluation?.overallScore ?? null,
+          details: {
+            ...existingDetails,
+            questionReviews: enrichedReviews,
+          } as unknown as object,
+          feedback: round.evaluation?.feedback ?? null,
+        },
+        update: {
+          details: {
+            ...existingDetails,
+            questionReviews: enrichedReviews,
+          } as unknown as object,
         },
       });
     }
