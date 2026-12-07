@@ -3,7 +3,7 @@ import { ApiError, api, getOrNull } from '../../services/api'
 import { LANGUAGE_LOCALES } from '../../utils/constants'
 import type { Answer, Evaluation, Interview, InterviewDetail, InterviewRound, Question } from '../../types/interview.types'
 
-export type { Answer, Evaluation, Interview, InterviewDetail, InterviewRound, InterviewRoundType, InterviewStatus, Question } from '../../types/interview.types'
+export type { Answer, CodingProblem, Evaluation, Interview, InterviewDetail, InterviewRound, InterviewRoundType, InterviewStatus, Question, QuestionReview } from '../../types/interview.types'
 
 export const listInterviews = () => api.get<Interview[]>('/interviews')
 
@@ -27,6 +27,7 @@ export type CodeReview = {
   timeComplexity: string
   spaceComplexity: string
   feedback: string
+  expectedAnswer?: string
   strengths: string[]
   improvements: string[]
 }
@@ -157,6 +158,32 @@ export async function evaluateInterview(interviewId: string): Promise<Evaluation
 
 export { LANGUAGE_LOCALES }
 export { parseList } from '../../utils/helpers'
+
+export const stripMarkdownForDisplay = (text: string): string =>
+  text
+    .replace(/^\s*#{1,6}\s*/gm, '')
+    .replace(/\*\*(.*?)\*\*/g, '$1')
+    .trim()
+
+export function buildCodingSpokenText(question: Question): string {
+  const cp = question.codingProblem
+  if (!cp) return stripMarkdownForDisplay(question.questionText)
+  return `${cp.title}. ${cp.statement.join(' ')}`
+}
+
+export function extractRoundMarks(round: InterviewRound): { points: number; maxPoints: number } | null {
+  const details =
+    typeof round.evaluation?.details === 'object' && round.evaluation.details !== null
+      ? (round.evaluation.details as Record<string, unknown>)
+      : null
+  if (details && typeof details.points === 'number' && typeof details.maxPoints === 'number') {
+    return { points: details.points, maxPoints: details.maxPoints }
+  }
+  if (details && typeof details.correct === 'number' && typeof details.total === 'number') {
+    return { points: details.correct, maxPoints: details.total }
+  }
+  return null
+}
 
 export const localeFor = (language: string | null | undefined) =>
   (language && LANGUAGE_LOCALES[language]) || 'en-IN'
