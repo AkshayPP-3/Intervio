@@ -3,13 +3,22 @@ import {
   createAnswerController,
   getAnswerByQuestionController,
   getAnswerByIdController,
+  runCodeController,
   submitCodeAnswerController,
 } from "../controllers/answer.controller.js";
 import authMiddleware from "../middleware/auth.middleware.js";
+import { aiRateLimiter } from "../middleware/rateLimit.niddleware.js";
 const answerRouter = Router();
+answerRouter.post(
+  "/code/run",
+  authMiddleware,
+  aiRateLimiter,
+  runCodeController,
+);
 answerRouter.post(
   "/code",
   authMiddleware,
+  aiRateLimiter,
   submitCodeAnswerController
 );
 
