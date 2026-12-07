@@ -230,6 +230,17 @@ export function CodingProblemPanel({
           ))}
         </div>
 
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-xl bg-slate-50 p-3">
+            <p className="text-[11px] font-bold text-slate-900">Input format</p>
+            <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-slate-700">{cp.inputFormat}</p>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-3">
+            <p className="text-[11px] font-bold text-slate-900">Output format</p>
+            <p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-slate-700">{cp.outputFormat}</p>
+          </div>
+        </div>
+
         <div className="space-y-4">
           {cp.examples.map((example, i) => (
             <div key={i}>
