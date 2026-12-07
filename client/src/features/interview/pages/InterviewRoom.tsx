@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { AnswerInput } from '../components/AnswerInput'
 import { CameraPanel } from '../components/CameraPanel'
+import { CodingProblemPanel } from '../components/CodingProblemPanel'
+import { buildCodingSpokenText } from '../interview.service'
 import { CodingSubmission } from '../components/CodingSubmission'
 import { QuestionDisplay } from '../components/QuestionDisplay'
 import { ResultView } from '../components/ResultView'
@@ -266,7 +268,8 @@ export function InterviewRoom() {
     if (phase !== 'room' || !questionId || !autoRead || isAnswered) return
     const q = questions.find((x) => x.id === questionId)
     if (!q) return
-    const t = setTimeout(() => speak(q.questionText), 400)
+    const textToSpeak = q.questionType === 'CODING' ? buildCodingSpokenText(q) : q.questionText
+    const t = setTimeout(() => speak(textToSpeak), 400)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, questionId])
@@ -673,15 +676,15 @@ export function InterviewRoom() {
   return (
     <div className="flex min-h-screen flex-col bg-slate-50">
       <header className="sticky top-0 z-20 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 md:px-6">
-          <div className="min-w-0">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-6">
+          <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-slate-900">
               {interview.title}
               {activeRound ? ` · ${activeRound.title}` : ''}
             </p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-4">
+          <div className="flex shrink-0 flex-wrap items-center gap-3">
             <span className="text-xs font-medium text-slate-500">
               {answeredCount} of {roundQuestions.length} answered
             </span>
@@ -726,23 +729,39 @@ export function InterviewRoom() {
       </header>
 
       <div className="mx-auto grid w-full max-w-6xl flex-1 items-start gap-5 px-4 py-6 md:px-6 lg:grid-cols-2">
-        <div className="flex flex-col gap-4">
-          <QuestionDisplay
-            index={idx}
-            total={roundQuestions.length}
-            question={question}
-            speaking={speech.speaking}
-            ttsSupported={speech.ttsSupported}
-            voiceMissing={speech.voiceMissing}
-            language={language}
-            autoRead={autoRead}
-            onAutoReadChange={(v) => {
-              setAutoRead(v)
-              if (!v) stopSpeaking()
-            }}
-            onListen={() => speak(question.questionText)}
-            onStop={stopSpeaking}
-          />
+        <div className="flex min-w-0 flex-col gap-4">
+          {isCodingRound ? (
+            <CodingProblemPanel
+              index={idx}
+              question={question}
+              speaking={speech.speaking}
+              ttsSupported={speech.ttsSupported}
+              autoRead={autoRead}
+              onAutoReadChange={(v) => {
+                setAutoRead(v)
+                if (!v) stopSpeaking()
+              }}
+              onListen={(spoken) => speak(spoken)}
+              onStop={stopSpeaking}
+            />
+          ) : (
+            <QuestionDisplay
+              index={idx}
+              total={roundQuestions.length}
+              question={question}
+              speaking={speech.speaking}
+              ttsSupported={speech.ttsSupported}
+              voiceMissing={speech.voiceMissing}
+              language={language}
+              autoRead={autoRead}
+              onAutoReadChange={(v) => {
+                setAutoRead(v)
+                if (!v) stopSpeaking()
+              }}
+              onListen={() => speak(question.questionText)}
+              onStop={stopSpeaking}
+            />
+          )}
 
           {reaction && reaction.questionId === question.id && (
             <section
@@ -809,7 +828,7 @@ export function InterviewRoom() {
           )}
         </div>
 
-        <div className="flex flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-4">
           {isCodingRound ? (
             <CodingSubmission
               questionId={question.id}
@@ -824,7 +843,14 @@ export function InterviewRoom() {
             />
           ) : isAssessmentRound ? (
             <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-              <h2 className="text-sm font-semibold text-slate-900">Choose one answer</h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-slate-900">Choose one answer</h2>
+                {activeRound?.roundType === 'APTITUDE' && (
+                  <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-medium text-indigo-700">
+                    1 mark per correct answer
+                  </span>
+                )}
+              </div>
               <div className="mt-3 grid gap-2.5">
                 {(question.choices ?? []).map((choice, optionIndex) => {
                   const selected = draft === String(optionIndex) || answered === String(optionIndex)
