@@ -68,7 +68,10 @@ export type CodingProblem = {
   topics: string[]
   companies: CodingProblemCompany[]
   statement: string[]
+  inputFormat: string
+  outputFormat: string
   examples: CodingProblemExample[]
+  hiddenTestCount?: number
   constraints: string[]
   hint?: string
   followUp?: string
