@@ -217,7 +217,7 @@ export function Practice() {
             </section>
 
             <section className="flex flex-wrap items-end justify-between gap-5 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-              <div className="min-w-64 flex-1">
+              <div className="min-w-0 w-full flex-1 sm:min-w-64">
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <h2 className="text-sm font-semibold text-slate-900">3. Questions</h2>
@@ -402,13 +402,13 @@ export function Practice() {
                   </div>
                   <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-3.5">
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-teal-700">
-                      Correct / ideal answer
+                      Expected detailed answer
                     </p>
                     <p className="mt-1.5 whitespace-pre-wrap text-xs leading-5 text-slate-800">{result.idealAnswer}</p>
                   </div>
                 </div>
-                <p className="mt-3 rounded-xl border border-slate-200/80 bg-slate-50/40 px-3.5 py-2.5 text-xs leading-5 text-slate-600">
-                  <span className="font-semibold text-slate-900">Feedback: </span>
+                <p className="mt-3 rounded-xl border border-amber-200/70 bg-amber-50/60 px-3.5 py-2.5 text-xs leading-5 text-slate-700">
+                  <span className="font-semibold text-amber-900">Where to improve: </span>
                   {result.feedback}
                 </p>
               </article>
