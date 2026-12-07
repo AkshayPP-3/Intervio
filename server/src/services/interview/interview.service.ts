@@ -269,6 +269,16 @@ export const getInterviewById = async (
       rawChoices !== null &&
       !Array.isArray(rawChoices) &&
       (rawChoices as Record<string, unknown>).kind === "CODING_PROBLEM";
+    const storedCodingProblem = isCodingPayload ? rawChoices as Record<string, unknown> : null;
+    const hiddenTestCases = storedCodingProblem?.hiddenTestCases;
+    const codingProblem = storedCodingProblem
+      ? Object.fromEntries(
+          Object.entries(storedCodingProblem).filter(([key]) => key !== "hiddenTestCases" && key !== "hiddenTestCount"),
+        )
+      : null;
+    if (codingProblem) {
+      codingProblem.hiddenTestCount = Array.isArray(hiddenTestCases) ? hiddenTestCases.length : 0;
+    }
 
     const round = q.roundId ? roundById.get(q.roundId) : undefined;
     const isMcq = round?.roundType === "APTITUDE" || round?.roundType === "TECHNICAL_MCQ" || Array.isArray(rawChoices);
@@ -298,7 +308,7 @@ export const getInterviewById = async (
       order: q.order,
       createdAt: q.createdAt,
       choices: Array.isArray(rawChoices) ? rawChoices : null,
-      codingProblem: isCodingPayload ? rawChoices : null,
+      codingProblem,
       ...(isCompleted ? { correctOptionIndex: q.correctOptionIndex } : {}),
       answer: q.answer,
     };
