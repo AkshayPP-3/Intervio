@@ -3,9 +3,10 @@ import {
   createAnswer,
   getAnswerByQuestion,
   getAnswerById,
+  runCodingCode,
   submitCodeAnswer,
 } from "../services/interview/answer.service.js";
-import { createAnswerSchema, submitCodeSchema } from "../schemas/answer.schema.js";
+import { createAnswerSchema, runCodeSchema, submitCodeSchema } from "../schemas/answer.schema.js";
 import appError from "../utils/appError.js";
 
 export const createAnswerController = async (
@@ -93,6 +94,27 @@ export const getAnswerByIdController = async (
       success: true,
       message: "Answer fetched successfully",
       data: answer,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const runCodeController = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const data = runCodeSchema.parse(req.body);
+    const result = await runCodingCode({
+      ...data,
+      userId: req.user!.userId,
+    });
+    res.status(200).json({
+      success: true,
+      message: "Code tests completed",
+      data: result,
     });
   } catch (error) {
     next(error);
