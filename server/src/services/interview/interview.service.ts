@@ -144,7 +144,11 @@ export const createInterview = async (
         roundId: question.roundId,
         questionText: question.questionText,
         questionType: question.questionType,
-        ...(question.choices && { choices: question.choices }),
+        ...(question.codingProblem
+          ? { choices: question.codingProblem as unknown as object }
+          : question.choices
+            ? { choices: question.choices }
+            : {}),
         ...(question.correctOptionIndex !== undefined && {
           correctOptionIndex: question.correctOptionIndex,
         }),
@@ -185,6 +189,7 @@ export const getInterviewById = async (
           order: true,
           createdAt: true,
           choices: true,
+          correctOptionIndex: true,
           answer: true,
         },
       },
@@ -202,7 +207,108 @@ export const getInterviewById = async (
     throw new appError("Interview not found", 404);
   }
 
-  return interview;
+  const isCompleted = interview.status === "COMPLETED";
+  const roundById = new Map(interview.rounds.map((r) => [r.id, r]));
+  const questionReviews: Record<
+    string,
+    {
+      expectedAnswer: string;
+      mistakeFeedback: string;
+      isCorrect?: boolean;
+      marksAwarded?: number;
+      maxMarks?: number;
+    }
+  > = {};
+
+  if (isCompleted) {
+    for (const round of interview.rounds) {
+      const details =
+        typeof round.evaluation?.details === "object" && round.evaluation.details !== null
+          ? (round.evaluation.details as Record<string, unknown>)
+          : null;
+      if (details && Array.isArray(details.questionReviews)) {
+        for (const rev of details.questionReviews) {
+          if (
+            typeof rev === "object" &&
+            rev !== null &&
+            "questionId" in rev &&
+            typeof (rev as any).questionId === "string"
+          ) {
+            const r = rev as any;
+            questionReviews[r.questionId] = {
+              expectedAnswer: typeof r.expectedAnswer === "string" ? r.expectedAnswer : "",
+              mistakeFeedback: typeof r.mistakeFeedback === "string" ? r.mistakeFeedback : "",
+              ...(typeof r.isCorrect === "boolean" ? { isCorrect: r.isCorrect } : {}),
+              ...(typeof r.marksAwarded === "number" ? { marksAwarded: r.marksAwarded } : {}),
+              ...(typeof r.maxMarks === "number" ? { maxMarks: r.maxMarks } : {}),
+            };
+          }
+        }
+      }
+      if (round.roundType === "CODING" && details && typeof details.expectedAnswer === "string") {
+        const codingQuestions = interview.questions.filter((q) => q.roundId === round.id);
+        for (const cq of codingQuestions) {
+          if (!questionReviews[cq.id]) {
+            questionReviews[cq.id] = {
+              expectedAnswer: details.expectedAnswer,
+              mistakeFeedback:
+                typeof details.feedback === "string"
+                  ? details.feedback
+                  : round.evaluation?.feedback ?? "",
+            };
+          }
+        }
+      }
+    }
+  }
+
+  const normalizedQuestions = interview.questions.map((q) => {
+    const rawChoices = q.choices as unknown;
+    const isCodingPayload =
+      typeof rawChoices === "object" &&
+      rawChoices !== null &&
+      !Array.isArray(rawChoices) &&
+      (rawChoices as Record<string, unknown>).kind === "CODING_PROBLEM";
+
+    const round = q.roundId ? roundById.get(q.roundId) : undefined;
+    const isMcq = round?.roundType === "APTITUDE" || round?.roundType === "TECHNICAL_MCQ" || Array.isArray(rawChoices);
+    if (isCompleted && isMcq && typeof q.correctOptionIndex === "number" && !questionReviews[q.id]) {
+      const choicesList = Array.isArray(rawChoices) ? (rawChoices as string[]) : [];
+      const correctOpt = choicesList[q.correctOptionIndex];
+      const isCorrect = q.answer?.answerText === String(q.correctOptionIndex);
+      questionReviews[q.id] = {
+        expectedAnswer: correctOpt
+          ? `Correct option: ${String.fromCharCode(65 + q.correctOptionIndex)}. ${correctOpt}`
+          : "",
+        mistakeFeedback: isCorrect
+          ? "Correct! You earned 1 mark for this question."
+          : "Incorrect option selected. 0 marks awarded for this question.",
+        isCorrect,
+        marksAwarded: isCorrect ? 1 : 0,
+        maxMarks: 1,
+      };
+    }
+
+    return {
+      id: q.id,
+      interviewId: q.interviewId,
+      roundId: q.roundId,
+      questionText: q.questionText,
+      questionType: q.questionType,
+      order: q.order,
+      createdAt: q.createdAt,
+      choices: Array.isArray(rawChoices) ? rawChoices : null,
+      codingProblem: isCodingPayload ? rawChoices : null,
+      ...(isCompleted ? { correctOptionIndex: q.correctOptionIndex } : {}),
+      answer: q.answer,
+    };
+  });
+
+  return {
+    ...interview,
+    questions: normalizedQuestions,
+    ...(isCompleted ? { questionReviews } : {}),
+  };
 };
 
 export const updateInterviewRound = async (
@@ -282,13 +388,29 @@ export const updateInterviewRound = async (
       create: {
         roundId: round.id,
         overallScore: total ? Math.round((correct / total) * 100) : 0,
-        details: { correct, total, scoring: "multiple_choice_correctness" },
-        feedback: `${correct} of ${total} questions answered correctly.`,
+        details: {
+          correct,
+          total,
+          points: correct,
+          maxPoints: total,
+          marksPerQuestion: 1,
+          negativeMarking: 0,
+          scoring: "one_mark_per_correct_no_negative",
+        },
+        feedback: `${correct} / ${total} marks (1 mark per correct answer).`,
       },
       update: {
         overallScore: total ? Math.round((correct / total) * 100) : 0,
-        details: { correct, total, scoring: "multiple_choice_correctness" },
-        feedback: `${correct} of ${total} questions answered correctly.`,
+        details: {
+          correct,
+          total,
+          points: correct,
+          maxPoints: total,
+          marksPerQuestion: 1,
+          negativeMarking: 0,
+          scoring: "one_mark_per_correct_no_negative",
+        },
+        feedback: `${correct} / ${total} marks (1 mark per correct answer).`,
       },
     });
   }
