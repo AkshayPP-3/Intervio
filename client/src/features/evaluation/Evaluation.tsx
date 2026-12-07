@@ -7,7 +7,8 @@ import { Loader } from '../../components/ui/Loader'
 import { errorMessage } from '../../services/api'
 import { formatDateTime, formatShortDate, pct } from '../../utils/helpers'
 import { PerformanceChart } from '../dashboard/components/PerformanceChart'
-import { createInterview } from '../interview/interview.service'
+import { createInterview, extractRoundMarks } from '../interview/interview.service'
+import { QuestionReviewList } from '../interview/components/QuestionReviewList'
 import { FeedbackSection } from './components/FeedbackSection'
 import { ScoreCard } from './components/ScoreCard'
 import { getReportDetail, listReports, weakestTip } from './evaluation.service'
@@ -213,20 +214,46 @@ export function Evaluation() {
             </>
           )}
 
-          <Card title="Question review">
+          {detail?.interview.rounds && detail.interview.rounds.length > 0 && (
+            <Card title="Round-wise scores">
+              <ol className="space-y-2">
+                {detail.interview.rounds.map((round) => {
+                  const marks = extractRoundMarks(round)
+                  return (
+                    <li
+                      key={round.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5"
+                    >
+                      <span className="text-xs font-semibold text-slate-900">
+                        {round.order}. {round.title}
+                      </span>
+                      <span className="flex items-center gap-2">
+                        {marks && (
+                          <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-teal-700">
+                            {marks.points} / {marks.maxPoints} marks
+                          </span>
+                        )}
+                        {round.evaluation?.overallScore != null && (
+                          <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700">
+                            {Math.round(round.evaluation.overallScore)}/100
+                          </span>
+                        )}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ol>
+            </Card>
+          )}
+
+          <Card title="Question review & expected answers">
             {!detail && !detailError && <Loader label="Loading questions and answers…" />}
             {detail && (
-              <ol className="space-y-3">
-                {detail.questions.map((q, i) => (
-                  <li key={q.id} className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4">
-                    <p className="text-[11px] font-semibold text-indigo-600">Question {i + 1}</p>
-                    <p className="mt-1 text-xs font-semibold text-slate-900">{q.questionText}</p>
-                    <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-slate-600">
-                      {detail.answers[q.id] ?? 'No answer recorded.'}
-                    </p>
-                  </li>
-                ))}
-              </ol>
+              <QuestionReviewList
+                questions={detail.questions}
+                answers={detail.answers}
+                questionReviews={detail.interview.questionReviews}
+              />
             )}
           </Card>
         </div>
