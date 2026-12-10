@@ -4,7 +4,12 @@ import {
   evaluateCodeSubmission,
   reactToInterviewAnswer,
 } from "../ai/gemini.service.js";
-import { detectCodeLanguage, executeSandboxedCode, runnerLanguageName } from "./code-runner.service.js";
+import {
+  detectCodeLanguage,
+  executeSandboxedCode,
+  isLanguageCompatible,
+  runnerLanguageName,
+} from "./code-runner.service.js";
 import type { RunnerLanguage } from "./code-runner.service.js";
 
 interface CreateAnswerData {
@@ -93,7 +98,7 @@ export const runCodingCode = async (data: {
       : {};
   const samples = readStoredTestCases(storedProblem.examples, 4);
   const hidden = readStoredTestCases(storedProblem.hiddenTestCases, 6);
-  const custom = (data.customTestCases ?? []).slice(0, 3);
+  const custom = (data.customTestCases ?? []).slice(0, 5);
   const testCases = [
     ...samples.map((testCase) => ({ ...testCase, kind: "sample" as const })),
     ...hidden.map((testCase) => ({ ...testCase, kind: "hidden" as const })),
@@ -102,17 +107,23 @@ export const runCodingCode = async (data: {
   if (testCases.length === 0) throw new appError("This problem has no runnable test cases yet.", 422);
 
   const detectedLanguage = detectCodeLanguage(data.code);
-  if (detectedLanguage && detectedLanguage !== data.language) {
-    const message = `This looks like ${runnerLanguageName(detectedLanguage)} code, but ${runnerLanguageName(data.language)} is selected. Choose ${runnerLanguageName(detectedLanguage)} or rewrite the code in ${runnerLanguageName(data.language)}.`;
+  if (detectedLanguage && !isLanguageCompatible(data.language, detectedLanguage)) {
+    const message = `This looks like ${runnerLanguageName(detectedLanguage)} code, but ${runnerLanguageName(data.language)} is selected. Switch the language to ${runnerLanguageName(detectedLanguage)} or rewrite your code in ${runnerLanguageName(data.language)}.`;
     return {
-      sampleResults: samples.slice(0, 1).map((_, index) => ({
+      sampleResults: samples.map((_, index) => ({
         index: index + 1,
         passed: false,
         verdict: "Language mismatch",
         stdout: "",
-        diagnostic: message,
+        diagnostic: index === 0 ? message : null,
       })),
-      customResults: [],
+      customResults: custom.map((_, index) => ({
+        index: index + 1,
+        passed: false,
+        verdict: "Language mismatch",
+        stdout: "",
+        diagnostic: null,
+      })),
       hidden: { passed: 0, total: hidden.length },
       passed: 0,
       total: samples.length + hidden.length,
@@ -121,14 +132,53 @@ export const runCodingCode = async (data: {
     };
   }
 
-  const executions = await mapConcurrent(testCases, 3, (testCase) =>
+  const firstTest = testCases[0]!;
+  const firstExecution = await executeSandboxedCode({
+    language: data.language,
+    code: data.code,
+    stdin: firstTest.input,
+    ...(firstTest.kind !== "custom" || firstTest.expectedOutput.trim() !== ""
+      ? { expectedOutput: firstTest.expectedOutput }
+      : {}),
+  });
+
+  // Short-circuit if compilation fails (statusId === 6) so we don't burn extra Judge0 runs.
+  if (firstExecution.statusId === 6) {
+    const compileMessage = `${runnerLanguageName(data.language)} compilation/syntax error. Check your language selection or fix the code below.${firstExecution.diagnostic ? `\n${firstExecution.diagnostic}` : ""}`.slice(0, 2800);
+    return {
+      sampleResults: samples.map((_, index) => ({
+        index: index + 1,
+        passed: false,
+        verdict: firstExecution.status,
+        stdout: "",
+        diagnostic: index === 0 ? firstExecution.diagnostic : null,
+      })),
+      customResults: custom.map((_, index) => ({
+        index: index + 1,
+        passed: false,
+        verdict: firstExecution.status,
+        stdout: "",
+        diagnostic: null,
+      })),
+      hidden: { passed: 0, total: hidden.length },
+      passed: 0,
+      total: samples.length + hidden.length,
+      compileError: compileMessage,
+      canSubmit: false,
+    };
+  }
+
+  const remainingExecutions = await mapConcurrent(testCases.slice(1), 2, (testCase) =>
     executeSandboxedCode({
       language: data.language,
       code: data.code,
       stdin: testCase.input,
-      expectedOutput: testCase.expectedOutput,
+      ...(testCase.kind !== "custom" || testCase.expectedOutput.trim() !== ""
+        ? { expectedOutput: testCase.expectedOutput }
+        : {}),
     }),
   );
+  const executions = [firstExecution, ...remainingExecutions];
   const toPublicResult = (execution: (typeof executions)[number], index: number): PublicCodeTestResult => ({
     index: index + 1,
     passed: execution.passed,
