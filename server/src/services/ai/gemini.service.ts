@@ -440,7 +440,7 @@ Return this exact JSON structure:
         : `
 Generate exactly ${data.count} questions for this mock interview round.
 
-Role / Topic: ${data.role}
+Role / Topic: ${data.roundType === "APTITUDE" ? "General Placement Aptitude (non-coding)" : data.role}
 Round: ${data.roundType}
 Difficulty: ${data.difficulty ?? "Medium"}
 Experience level: ${data.experienceLevel ?? "Fresher"}
