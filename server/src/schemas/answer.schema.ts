@@ -28,5 +28,5 @@ export const runCodeSchema = submitCodeSchema.extend({
       input: z.string().max(5000, "Test input cannot exceed 5000 characters"),
       expectedOutput: z.string().max(2000, "Expected output cannot exceed 2000 characters"),
     }),
-  ).max(3, "You can add up to 3 custom test cases").default([]),
+  ).max(5, "You can add up to 5 custom test cases").default([]),
 });
