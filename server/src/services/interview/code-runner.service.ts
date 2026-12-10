@@ -35,27 +35,130 @@ const LANGUAGE_NAMES: Record<RunnerLanguage, string> = {
   rust: "Rust",
 };
 
-const LANGUAGE_SIGNATURES: Array<{ language: RunnerLanguage; patterns: RegExp[] }> = [
-  { language: "cpp", patterns: [/\busing\s+namespace\s+std\b/, /\bstd::/, /\bcout\s*<</, /\bcin\s*>>/, /#include\s*<iostream>/, /#include\s*<bits\/stdc\+\+\.h>/] },
-  { language: "c", patterns: [/#include\s*<stdio\.h>/, /\bprintf\s*\(/, /\bscanf\s*\(/] },
-  { language: "java", patterns: [/\bpublic\s+static\s+void\s+main\s*\(/, /\bSystem\.out\.(?:print|println)\s*\(/] },
-  { language: "csharp", patterns: [/\busing\s+System\s*;/, /\bConsole\.(?:Write|Read)/] },
-  { language: "go", patterns: [/\bpackage\s+main\b/, /\bfmt\.(?:Print|Scan)/] },
-  { language: "rust", patterns: [/\bfn\s+main\s*\(/, /\bprintln!\s*\(/, /\buse\s+std::/] },
-  { language: "typescript", patterns: [/\binterface\s+\w+/, /\btype\s+\w+\s*=/, /:\s*(?:string|number|boolean)\b/] },
-  { language: "javascript", patterns: [/\bconsole\.log\s*\(/, /\brequire\s*\(/, /\b(?:const|let)\s+\w+\s*=/] },
-  { language: "python", patterns: [/\bdef\s+\w+\s*\([^)]*\)\s*:/, /\bimport\s+sys\b/, /\bif\s+__name__\s*==\s*["']__main__["']/, /\bprint\s*\(/] },
+const LANGUAGE_SIGNATURES: Array<{
+  language: RunnerLanguage;
+  strong: RegExp[];
+  weak: RegExp[];
+}> = [
+  {
+    language: "cpp",
+    strong: [
+      /\busing\s+namespace\s+std\b/,
+      /#include\s*<bits\/stdc\+\+\.h>/,
+      /#include\s*<(?:iostream|vector|unordered_map|unordered_set|algorithm|queue|stack|deque|utility)>/,
+      /\bstd::(?:cout|cin|vector|string|map|unordered_map|sort|endl)\b/,
+      /\b(?:cout\s*<<|cin\s*>>)/,
+    ],
+    weak: [
+      /\b(?:vector|unordered_map|unordered_set|priority_queue|pair)\s*</,
+      /\bint\s+main\s*\(/,
+    ],
+  },
+  {
+    language: "c",
+    strong: [
+      /#include\s*<(?:stdio|stdlib|string|math)\.h>/,
+      /\b(?:printf|scanf)\s*\(/,
+    ],
+    weak: [/\bint\s+main\s*\(\s*(?:void)?\s*\)/],
+  },
+  {
+    language: "java",
+    strong: [
+      /\bpublic\s+static\s+void\s+main\s*\(/,
+      /\bSystem\.out\.(?:print|println|printf)\s*\(/,
+      /\bimport\s+java\.(?:util|io|lang)\./,
+    ],
+    weak: [
+      /\bpublic\s+class\s+\w+/,
+      /\bScanner\s+\w+\s*=\s*new\s+Scanner\b/,
+    ],
+  },
+  {
+    language: "csharp",
+    strong: [
+      /\busing\s+System\s*;/,
+      /\bConsole\.(?:WriteLine|Write|ReadLine|Read)\b/,
+    ],
+    weak: [/\bstatic\s+void\s+Main\s*\(/, /\bnamespace\s+\w+/],
+  },
+  {
+    language: "go",
+    strong: [
+      /\bpackage\s+main\b/,
+      /\bfmt\.(?:Print|Println|Printf|Scan|Scanf)\s*\(/,
+    ],
+    weak: [/\bfunc\s+main\s*\(/, /\bimport\s*\(/],
+  },
+  {
+    language: "rust",
+    strong: [
+      /\bfn\s+main\s*\(\s*\)\s*\{/,
+      /\bprintln!\s*\(/,
+      /\buse\s+std::/,
+    ],
+    weak: [/\blet\s+mut\s+\w+/, /\bio::stdin\(\)/],
+  },
+  {
+    language: "typescript",
+    strong: [
+      /\binterface\s+[A-Z]\w*\s*\{/,
+      /\btype\s+[A-Z]\w*\s*=/,
+      /:\s*(?:string|number|boolean|unknown|never|Record<)/,
+      /\bimport\s+\*\s+as\s+\w+\s+from\s+['"]node:/,
+    ],
+    weak: [/\bconsole\.log\s*\(/, /\b(?:const|let)\s+\w+\s*=/],
+  },
+  {
+    language: "javascript",
+    strong: [
+      /\brequire\s*\(\s*['"]fs['"]\s*\)/,
+      /\bconsole\.log\s*\(/,
+      /\bmodule\.exports\b/,
+    ],
+    weak: [/\b(?:const|let)\s+\w+\s*=/, /\bfunction\s+\w+\s*\([^)]*\)\s*\{/],
+  },
+  {
+    language: "python",
+    strong: [
+      /\bdef\s+\w+\s*\([^)]*\)\s*(?:->\s*[^:]+)?:/,
+      /\bimport\s+sys\b/,
+      /\bfrom\s+\w+(?:\.\w+)*\s+import\b/,
+      /\bif\s+__name__\s*==\s*["']__main__["']\s*:/,
+      /\belif\b[^:]*:/,
+    ],
+    weak: [/\bprint\s*\(/, /\bsys\.stdin\b/],
+  },
 ];
 
 export function detectCodeLanguage(code: string): RunnerLanguage | null {
-  for (const signature of LANGUAGE_SIGNATURES) {
-    const matches = signature.patterns.filter((pattern) => pattern.test(code)).length;
-    const minimumMatches = ["cpp", "c", "typescript", "python"].includes(signature.language) ? 1 : 2;
-    if (matches >= minimumMatches) {
-      return signature.language;
+  let bestLanguage: RunnerLanguage | null = null;
+  let bestScore = 0;
+  let secondScore = 0;
+
+  for (const sig of LANGUAGE_SIGNATURES) {
+    const strongHits = sig.strong.filter((p) => p.test(code)).length;
+    const weakHits = sig.weak.filter((p) => p.test(code)).length;
+    const score = strongHits * 3 + weakHits;
+    if (score > bestScore) {
+      secondScore = bestScore;
+      bestScore = score;
+      bestLanguage = sig.language;
+    } else if (score > secondScore) {
+      secondScore = score;
     }
   }
-  return null;
+
+  // Require at least one strong signature (3+ points) or two weak signatures, and avoid ties.
+  if (bestScore < 2 || bestScore === secondScore) return null;
+  return bestLanguage;
+}
+
+export function isLanguageCompatible(selected: RunnerLanguage, detected: RunnerLanguage | null): boolean {
+  if (!detected || detected === selected) return true;
+  if (selected === "cpp" && detected === "c") return true;
+  if (selected === "typescript" && detected === "javascript") return true;
+  return false;
 }
 
 export type SandboxExecution = {
@@ -77,56 +180,76 @@ type Judge0Response = {
 
 const truncate = (value: string | null | undefined, max: number) => value?.slice(0, max) ?? "";
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 export async function executeSandboxedCode(input: {
   language: RunnerLanguage;
   code: string;
   stdin: string;
-  expectedOutput: string;
+  expectedOutput?: string;
 }): Promise<SandboxExecution> {
   const baseUrl = (process.env.JUDGE0_API_URL ?? "https://ce.judge0.com").replace(/\/+$/, "");
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (process.env.JUDGE0_API_KEY) headers["X-Auth-Token"] = process.env.JUDGE0_API_KEY;
 
-  let response: Response;
-  try {
-    response = await fetch(`${baseUrl}/submissions?base64_encoded=false&wait=true`, {
-      method: "POST",
-      headers,
-      signal: AbortSignal.timeout(20_000),
-      body: JSON.stringify({
-        source_code: input.code,
-        language_id: LANGUAGE_IDS[input.language],
-        stdin: input.stdin,
-        expected_output: input.expectedOutput,
-        cpu_time_limit: 2,
-        cpu_extra_time: 1,
-        wall_time_limit: 8,
-        memory_limit: 128000,
-        max_file_size: 1024,
-        enable_network: false,
-      }),
-    });
-  } catch {
-    throw new appError("The secure code runner is temporarily unavailable. Please try again.", 503);
+  const payload: Record<string, unknown> = {
+    source_code: input.code,
+    language_id: LANGUAGE_IDS[input.language],
+    stdin: input.stdin,
+    cpu_time_limit: 2,
+    cpu_extra_time: 1,
+    wall_time_limit: 8,
+    memory_limit: 128000,
+    max_file_size: 1024,
+    enable_network: false,
+  };
+  if (input.expectedOutput !== undefined) {
+    payload.expected_output = input.expectedOutput;
   }
 
-  if (!response.ok) {
-    throw new appError("The secure code runner could not process this submission. Please try again.", 503);
+  let response: Response | null = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      response = await fetch(`${baseUrl}/submissions?base64_encoded=false&wait=true`, {
+        method: "POST",
+        headers,
+        signal: AbortSignal.timeout(20_000),
+        body: JSON.stringify(payload),
+      });
+    } catch {
+      if (attempt === 0) {
+        await sleep(500);
+        continue;
+      }
+      throw new appError("The code runner is temporarily unavailable. Please try again.", 503);
+    }
+
+    if (response.status === 429 || response.status >= 500) {
+      if (attempt === 0) {
+        await sleep(700);
+        continue;
+      }
+    }
+    break;
+  }
+
+  if (!response || !response.ok) {
+    throw new appError("The code runner could not process this submission. Please try again.", 503);
   }
 
   let result: Judge0Response;
   try {
     result = (await response.json()) as Judge0Response;
   } catch {
-    throw new appError("The secure code runner returned an invalid response.", 502);
+    throw new appError("The code runner returned an invalid response.", 502);
   }
 
   const statusId = result.status?.id;
   if (typeof statusId !== "number" || !result.status?.description) {
-    throw new appError("The secure code runner returned an incomplete result.", 502);
+    throw new appError("The code runner returned an incomplete result.", 502);
   }
   if (statusId === 13 || statusId === 1 || statusId === 2) {
-    throw new appError("The secure code runner is busy. Please try again shortly.", 503);
+    throw new appError("The code runner is busy. Please try again shortly.", 503);
   }
 
   const diagnostic = truncate(result.compile_output ?? result.stderr ?? result.message, 2500) || null;
@@ -135,7 +258,7 @@ export async function executeSandboxedCode(input: {
   return {
     passed: statusId === 3,
     statusId,
-    status: result.status.description,
+    status: input.expectedOutput === undefined && statusId === 3 ? "Executed" : result.status.description,
     stdout: truncate(result.stdout, 4000),
     diagnostic,
     hasExecutionError,
