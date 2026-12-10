@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { errorMessage } from '../../../services/api'
@@ -25,9 +25,9 @@ const templates = [
 ]
 
 const roundOptions = [
-  { type: 'APTITUDE', name: 'Aptitude and Assessment', detail: 'Quantitative, logical and verbal assessment' },
+  { type: 'APTITUDE', name: 'Aptitude and Assessment', detail: 'General quantitative, logical and scenario reasoning (non-coding)' },
   { type: 'TECHNICAL_MCQ', name: 'Technical MCQ', detail: 'Core CS, programming and web fundamentals' },
-  { type: 'CODING', name: 'Coding Round', detail: 'DSA problem solving with an AI code review' },
+  { type: 'CODING', name: 'Coding Round', detail: 'DSA problem solving with sandboxed test runner' },
   { type: 'CORE_TECHNICAL', name: 'Technical Interview', detail: 'OOP, DBMS, OS, networks and DSA' },
   { type: 'PROJECTS_RESUME', name: 'Projects and Resume', detail: 'Architecture, decisions and contributions' },
   { type: 'SYSTEM_DESIGN', name: 'System Design', detail: 'Requirements, architecture and trade-offs' },
@@ -48,15 +48,15 @@ const defaultFresherRounds = [
 ] as const
 
 const recommendedRounds: Record<string, string[]> = {
-  Frontend: ['TECHNICAL_MCQ', 'CODING', 'CORE_TECHNICAL', 'PROJECTS_RESUME', 'APTITUDE', 'HR_BEHAVIORAL'],
-  Backend: ['CORE_TECHNICAL', 'CODING', 'SQL_DATABASE', 'SYSTEM_DESIGN', 'TECHNICAL_MCQ', 'APTITUDE', 'HR_BEHAVIORAL'],
+  Frontend: ['TECHNICAL_MCQ', 'CODING', 'DEBUGGING_CODE_REVIEW', 'CORE_TECHNICAL', 'PROJECTS_RESUME', 'HR_BEHAVIORAL'],
+  Backend: ['CODING', 'SQL_DATABASE', 'SYSTEM_DESIGN', 'CORE_TECHNICAL', 'PROJECTS_RESUME', 'HR_BEHAVIORAL'],
   'Full mock': [...defaultFresherRounds],
-  Aptitude: ['APTITUDE', 'TECHNICAL_MCQ', 'COMMUNICATION_MANAGERIAL', 'HR_BEHAVIORAL'],
-  Communication: ['COMMUNICATION_MANAGERIAL', 'HR_BEHAVIORAL', 'PROJECTS_RESUME', 'APTITUDE', 'CORE_TECHNICAL'],
-  Technical: ['TECHNICAL_MCQ', 'CODING', 'CORE_TECHNICAL', 'SPECIALIZED', 'PROJECTS_RESUME', 'APTITUDE', 'HR_BEHAVIORAL'],
-  'HR and Behavioural': ['HR_BEHAVIORAL', 'COMMUNICATION_MANAGERIAL', 'PROJECTS_RESUME', 'APTITUDE'],
-  'System Design': ['SYSTEM_DESIGN', 'CORE_TECHNICAL', 'SQL_DATABASE', 'CODING', 'PROJECTS_RESUME', 'HR_BEHAVIORAL'],
-  'Group Discussion': ['COMMUNICATION_MANAGERIAL', 'HR_BEHAVIORAL', 'APTITUDE', 'PROJECTS_RESUME'],
+  Aptitude: ['APTITUDE', 'COMMUNICATION_MANAGERIAL', 'HR_BEHAVIORAL'],
+  Communication: ['COMMUNICATION_MANAGERIAL', 'HR_BEHAVIORAL', 'PROJECTS_RESUME'],
+  Technical: ['TECHNICAL_MCQ', 'CODING', 'CORE_TECHNICAL', 'SQL_DATABASE', 'DEBUGGING_CODE_REVIEW'],
+  'HR and Behavioural': ['HR_BEHAVIORAL', 'COMMUNICATION_MANAGERIAL', 'PROJECTS_RESUME'],
+  'System Design': ['SYSTEM_DESIGN', 'SQL_DATABASE', 'CORE_TECHNICAL'],
+  'Group Discussion': ['COMMUNICATION_MANAGERIAL', 'HR_BEHAVIORAL'],
 }
 
 type InterviewSetupProps = {
@@ -68,22 +68,24 @@ type InterviewSetupProps = {
 export function InterviewSetup({ initialRole }: InterviewSetupProps) {
   const navigate = useNavigate()
   const startRole = initialRole?.trim() || 'Software Engineer'
-  const initialStream = streams.find((stream) => stream.role === startRole)?.name ?? 'Full mock'
+  const matchedStream = streams.find((stream) => stream.role === startRole)?.name ?? 'Technical'
   const [title, setTitle] = useState('')
   const [role, setRole] = useState(startRole)
   const [difficulty, setDifficulty] = useState('Beginner')
   const [language, setLanguage] = useState('English')
   const [experienceLevel, setExperienceLevel] = useState('Fresher')
   const [interviewStyle, setInterviewStyle] = useState('Generic')
-  const [roundTypes, setRoundTypes] = useState<string[]>(() => [...recommendedRounds[initialStream]])
+  const [roundTypes, setRoundTypes] = useState<string[]>(() => [
+    ...(recommendedRounds[matchedStream] ?? defaultFresherRounds),
+  ])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [activeStream, setActiveStream] = useState(() => streams.find((s) => s.role === startRole)?.name ?? '')
+  const [activeStream, setActiveStream] = useState(matchedStream)
 
   function selectStream(stream: (typeof streams)[number]) {
     setActiveStream(stream.name)
     setRole(stream.role)
-    setRoundTypes([...recommendedRounds[stream.name]])
+    setRoundTypes([...(recommendedRounds[stream.name] ?? defaultFresherRounds)])
   }
 
   function moveRound(type: string, toIndex: number) {
@@ -105,6 +107,25 @@ export function InterviewSetup({ initialRole }: InterviewSetupProps) {
     setDifficulty(template.difficulty)
     setExperienceLevel(template.difficulty === 'Advanced' ? 'Experienced' : template.difficulty)
   }
+
+  // Show selected rounds first in their priority order, followed by unselected rounds.
+  const orderedRoundOptions = useMemo(() => {
+    const priorityMap = new Map(roundTypes.map((type, index) => [type, index]))
+    return [...roundOptions].sort((a, b) => {
+      const aRank = priorityMap.get(a.type)
+      const bRank = priorityMap.get(b.type)
+      if (aRank !== undefined && bRank !== undefined) return aRank - bRank
+      if (aRank !== undefined) return -1
+      if (bRank !== undefined) return 1
+      return 0
+    })
+  }, [roundTypes])
+
+  const defaultForActive = activeStream ? recommendedRounds[activeStream] : undefined
+  const isCustomOrder =
+    defaultForActive !== undefined &&
+    (defaultForActive.length !== roundTypes.length ||
+      defaultForActive.some((item, index) => roundTypes[index] !== item))
 
   async function start(e: FormEvent) {
     e.preventDefault()
@@ -143,7 +164,10 @@ export function InterviewSetup({ initialRole }: InterviewSetupProps) {
     <form onSubmit={(e) => void start(e)} className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_250px]">
       <div className="min-w-0 space-y-5 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
         <div>
-          <h2 className="text-sm font-semibold text-slate-900">Choose a stream</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-slate-900">Choose a stream</h2>
+            <span className="text-[11px] text-slate-500">Sets round priority &amp; role focus</span>
+          </div>
           <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
             {streams.map((stream) => {
               const active = activeStream === stream.name
@@ -217,43 +241,61 @@ export function InterviewSetup({ initialRole }: InterviewSetupProps) {
           </label>
 
           <fieldset className="border-t border-slate-100 pt-4 sm:col-span-2">
-            <legend className="text-xs font-semibold text-slate-700">
-              Recommended round order · {roundTypes.length} selected
-            </legend>
-            <p className="mt-1 text-[11px] text-slate-500">
-              {activeStream ? `Recommended for ${activeStream}. Reorder or edit the rounds below.` : 'Reorder or edit the rounds below.'}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <legend className="text-xs font-semibold text-slate-700">
+                  Interview round priority · {roundTypes.length} selected
+                </legend>
+                <p className="mt-0.5 text-[11px] text-slate-500">
+                  {activeStream
+                    ? `Prioritized for ${activeStream}. Add, remove, or change round order below.`
+                    : 'Add, remove, or reorder the rounds below.'}
+                </p>
+              </div>
+              {isCustomOrder && defaultForActive && (
+                <button
+                  type="button"
+                  onClick={() => setRoundTypes([...defaultForActive])}
+                  className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-700"
+                >
+                  Reset to {activeStream} order
+                </button>
+              )}
+            </div>
+
             {roundTypes.length > 0 && (
-              <ol aria-label="Selected round order" className="mt-2.5 flex flex-wrap gap-2">
+              <ol aria-label="Selected round order" className="mt-3 flex flex-wrap gap-2">
                 {roundTypes.map((type, index) => {
                   const round = roundOptions.find((option) => option.type === type)
                   if (!round) return null
                   return (
                     <li
                       key={type}
-                      className="flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1"
+                      className="flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1"
                     >
                       <select
-                        aria-label={`Change position of ${round.name}`}
+                        aria-label={`Change priority of ${round.name}`}
                         value={index}
                         onChange={(event) => moveRound(type, Number(event.target.value))}
-                        className="h-6 w-9 rounded-md border border-indigo-200 bg-white px-1 text-[10px] font-medium text-indigo-700 outline-none focus:border-indigo-500"
+                        className="h-6 w-9 rounded-md border border-indigo-200 bg-white px-1 text-[10px] font-semibold text-indigo-700 outline-none focus:border-indigo-500"
                       >
                         {roundTypes.map((_, position) => (
                           <option key={position} value={position}>
-                            {position + 1}
+                            #{position + 1}
                           </option>
                         ))}
                       </select>
-                      <span className="text-[11px] font-medium text-indigo-700">{round.name}</span>
+                      <span className="text-[11px] font-medium text-indigo-800">{round.name}</span>
                     </li>
                   )
                 })}
               </ol>
             )}
+
             <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {roundOptions.map((round) => {
-                const selected = roundTypes.includes(round.type)
+              {orderedRoundOptions.map((round) => {
+                const priorityIdx = roundTypes.indexOf(round.type)
+                const selected = priorityIdx !== -1
                 return (
                   <button
                     key={round.type}
@@ -270,10 +312,17 @@ export function InterviewSetup({ initialRole }: InterviewSetupProps) {
                         : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
                     }`}
                   >
-                    <span className={`block text-xs font-semibold ${selected ? 'text-indigo-700' : 'text-slate-900'}`}>
-                      {selected ? '✓ ' : ''}
-                      {round.name}
-                    </span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={`block text-xs font-semibold ${selected ? 'text-indigo-700' : 'text-slate-900'}`}>
+                        {selected ? '✓ ' : ''}
+                        {round.name}
+                      </span>
+                      {selected && (
+                        <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
+                          Priority {priorityIdx + 1}
+                        </span>
+                      )}
+                    </div>
                     <span className="mt-0.5 block text-[11px] leading-4 text-slate-500">{round.detail}</span>
                   </button>
                 )
