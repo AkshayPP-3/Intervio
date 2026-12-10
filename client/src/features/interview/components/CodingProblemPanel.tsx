@@ -81,7 +81,7 @@ export function CodingProblemPanel({
             </div>
           )}
         </div>
-        <div className="mt-4 whitespace-pre-wrap text-sm leading-6 text-slate-800 break-words">
+        <div className="mt-4 whitespace-pre-wrap text-sm leading-6 text-slate-800 wrap-break-words">
           {stripMarkdownForDisplay(question.questionText)}
         </div>
       </section>
@@ -224,7 +224,7 @@ export function CodingProblemPanel({
 
         <div className="space-y-3 text-sm leading-6 text-slate-700">
           {cp.statement.map((paragraph, i) => (
-            <p key={i} className="break-words">
+            <p key={i} className="wrap-break-words">
               {renderInlineCode(paragraph)}
             </p>
           ))}
@@ -246,16 +246,16 @@ export function CodingProblemPanel({
             <div key={i}>
               <p className="text-xs font-bold text-slate-900">Example {i + 1}:</p>
               <div className="mt-1.5 space-y-1 rounded-r-xl border-l-2 border-slate-300 bg-slate-50/80 py-2.5 pl-3.5 pr-3 font-mono text-xs leading-5 text-slate-800">
-                <p className="break-words whitespace-pre-wrap">
+                <p className="wrap-break-words whitespace-pre-wrap">
                   <span className="font-semibold text-slate-900">Input: </span>
                   {example.input}
                 </p>
-                <p className="break-words whitespace-pre-wrap">
+                <p className="wrap-break-words whitespace-pre-wrap">
                   <span className="font-semibold text-slate-900">Output: </span>
                   {example.output}
                 </p>
                 {example.explanation && (
-                  <p className="break-words font-sans text-xs leading-5 text-slate-600">
+                  <p className="wrap-break-words font-sans text-xs leading-5 text-slate-600">
                     <span className="font-semibold text-slate-800">Explanation: </span>
                     {example.explanation}
                   </p>
@@ -270,7 +270,7 @@ export function CodingProblemPanel({
             <p className="text-xs font-bold text-slate-900">Constraints:</p>
             <ul className="mt-2 list-disc space-y-1.5 pl-5 text-xs text-slate-700">
               {cp.constraints.map((constraint, i) => (
-                <li key={i} className="break-words">
+                <li key={i} className="wrap-break-words">
                   <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-800">
                     {constraint}
                   </code>
