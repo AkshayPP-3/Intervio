@@ -210,7 +210,7 @@ export function CodingSubmission({
         </label>
       </header>
 
-      <div className="relative flex h-[340px] min-h-[340px] overflow-hidden bg-slate-950">
+      <div className="relative flex h-340px min-h-340px overflow-hidden bg-slate-950">
         <div
           ref={gutterRef}
           aria-hidden="true"
