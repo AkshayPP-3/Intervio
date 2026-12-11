@@ -417,18 +417,6 @@ export function InterviewRoom() {
       saveDraft(question.id, '')
 
       const followUpQuestion = saved.followUpQuestion
-      if (followUpQuestion) {
-        setQuestions((current) => {
-          if (current.some((item) => item.id === followUpQuestion.id)) return current
-          const shifted = current.map((item) =>
-            item.roundId === followUpQuestion.roundId &&
-            item.order >= followUpQuestion.order
-              ? { ...item, order: item.order + 1 }
-              : item,
-          )
-          return [...shifted, followUpQuestion].sort((a, b) => a.order - b.order)
-        })
-      }
 
       const open = roundQuestions.findIndex((q, i) => i > idx && next[q.id] === undefined)
       const anyOpen = open !== -1 ? open : roundQuestions.findIndex((q) => next[q.id] === undefined)
