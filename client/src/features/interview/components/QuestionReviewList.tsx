@@ -29,6 +29,8 @@ export function QuestionReviewList({ questions, answers, questionReviews }: Prop
             : ''
         const expectedAnswer = review?.expectedAnswer || fallbackExpected
         const isCoding = q.questionType === 'CODING'
+        const isMcq = Array.isArray(q.choices) && typeof q.correctOptionIndex === 'number'
+        const isCorrect = isMcq && answers[q.id] === String(q.correctOptionIndex)
         const displayQuestion = q.codingProblem
           ? `${q.codingProblem.title} (${q.codingProblem.difficulty} · ${q.codingProblem.platform})\n${q.codingProblem.statement.join('\n')}`
           : stripMarkdownForDisplay(q.questionText)
@@ -53,7 +55,7 @@ export function QuestionReviewList({ questions, answers, questionReviews }: Prop
               )}
             </div>
 
-            <p className="mt-1.5 whitespace-pre-wrap text-xs font-semibold leading-5 text-slate-900 break-words">
+            <p className="mt-1.5 whitespace-pre-wrap text-xs font-semibold leading-5 text-slate-900 wrap-break-words">
               {displayQuestion}
             </p>
 
@@ -63,7 +65,7 @@ export function QuestionReviewList({ questions, answers, questionReviews }: Prop
                   Your answer
                 </p>
                 <p
-                  className={`mt-1.5 whitespace-pre-wrap text-xs leading-5 text-slate-700 break-words ${
+                  className={`mt-1.5 whitespace-pre-wrap text-xs leading-5 text-slate-700 wrap-break-words ${
                     isCoding ? 'font-mono text-[11px]' : ''
                   }`}
                 >
@@ -76,19 +78,26 @@ export function QuestionReviewList({ questions, answers, questionReviews }: Prop
                   <p className="text-[10px] font-semibold uppercase tracking-wide text-teal-700">
                     Expected detailed answer
                   </p>
-                  <p className="mt-1.5 whitespace-pre-wrap text-xs leading-5 text-slate-800 break-words">
+                  <p className="mt-1.5 whitespace-pre-wrap text-xs leading-5 text-slate-800 wrap-break-words">
                     {expectedAnswer}
                   </p>
                 </div>
               )}
             </div>
 
-            {review?.mistakeFeedback && (
-              <p className="mt-3 rounded-xl border border-amber-200/70 bg-amber-50/60 px-3 py-2 text-xs leading-5 text-slate-700 break-words">
-                <span className="font-semibold text-amber-900">Where to improve: </span>
+            {isMcq && isCorrect ? (
+              <p className="mt-3 rounded-xl border border-emerald-200/70 bg-emerald-50/60 px-3 py-2 text-xs leading-5 text-teal-800">
+                <span className="font-semibold">What you did well: </span>
+                Correct answer — well done.
+              </p>
+            ) : review?.mistakeFeedback ? (
+              <p className="mt-3 rounded-xl border border-amber-200/70 bg-amber-50/60 px-3 py-2 text-xs leading-5 text-slate-700 wrap-break-words">
+                <span className="font-semibold text-amber-900">
+                  {isMcq ? 'Next step: ' : 'Where to improve: '}
+                </span>
                 {review.mistakeFeedback}
               </p>
-            )}
+            ) : null}
           </li>
         )
       })}
