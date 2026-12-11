@@ -210,7 +210,7 @@ export function CodingSubmission({
         </label>
       </header>
 
-      <div className="relative flex h-340px overflow-hidden bg-slate-950">
+      <div className="relative flex h-[340px] min-h-[340px] overflow-hidden bg-slate-950">
         <div
           ref={gutterRef}
           aria-hidden="true"
@@ -245,7 +245,8 @@ export function CodingSubmission({
           }}
           spellCheck={false}
           maxLength={20000}
-          className="h-full min-w-0 flex-1 resize-none overflow-auto bg-transparent px-3 py-3 font-mono text-xs leading-5 text-slate-100 outline-none placeholder:text-slate-500"
+          wrap="off"
+          className="h-full min-w-0 flex-1 resize-none overflow-auto whitespace-pre bg-transparent px-3 py-3 font-mono text-xs leading-5 text-slate-100 outline-none placeholder:text-slate-500"
         />
       </div>
 
