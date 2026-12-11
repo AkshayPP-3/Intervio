@@ -5,6 +5,7 @@ import { weakestTip } from '../../evaluation/evaluation.service'
 import { extractRoundMarks } from '../interview.service'
 import type { Evaluation, InterviewDetail, Question } from '../interview.service'
 import { QuestionReviewList } from './QuestionReviewList'
+import { parseList } from '../../../utils/helpers'
 
 type Props = {
   interview: InterviewDetail
@@ -20,6 +21,45 @@ type Props = {
 function tipFor(e: Evaluation): string | null {
   const tip = weakestTip(e)
   return tip ? `${tip} You can retake this interview as many times as you like with fresh questions.` : null
+}
+
+function mcqFeedback(
+  round: InterviewDetail['rounds'][number],
+  questions: Question[],
+  answers: Record<string, string>,
+) {
+  const savedStrengths = parseList(round.evaluation?.strengths)
+  const savedImprovements = parseList(round.evaluation?.weaknesses)
+  const correct = questions.filter(
+    (question) =>
+      typeof question.correctOptionIndex === 'number' &&
+      answers[question.id] === String(question.correctOptionIndex),
+  ).length
+  const total = questions.length
+  const missed = total - correct
+  const strength =
+    correct >= total * 0.7
+      ? `You answered ${correct} of ${total} correctly, demonstrating strong knowledge in this round.`
+      : correct > 0
+        ? `You answered ${correct} of ${total} correctly, giving you a good foundation to build on.`
+        : 'You completed the round and now have a clear starting point for focused practice.'
+  const improvement =
+    missed > 0
+      ? `Review the key ideas behind the ${missed} missed ${missed === 1 ? 'question' : 'questions'}, then try similar ones.`
+      : 'No specific gaps stood out. Keep practicing to maintain this strong result.'
+
+  return {
+    strengths: savedStrengths.length
+      ? savedStrengths
+      : questions.length > 0
+        ? [strength]
+        : [],
+    improvements: savedImprovements.length
+      ? savedImprovements
+      : questions.length > 0
+        ? [improvement]
+        : [],
+  }
 }
 
 export function ResultView({ interview, questions, answers, evaluation, busy, error, onRetake, onDashboard }: Props) {
@@ -76,6 +116,9 @@ export function ResultView({ interview, questions, answers, evaluation, busy, er
           <ol className="mt-3 space-y-2.5">
             {interview.rounds.map((round) => {
               const marks = extractRoundMarks(round)
+              const isMcq = round.roundType === 'APTITUDE' || round.roundType === 'TECHNICAL_MCQ'
+              const roundQuestions = questions.filter((question) => question.roundId === round.id)
+              const feedback = isMcq ? mcqFeedback(round, roundQuestions, answers) : null
               return (
                 <li key={round.id} className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -99,6 +142,26 @@ export function ResultView({ interview, questions, answers, evaluation, busy, er
                   </div>
                   {round.evaluation?.feedback && (
                     <p className="mt-2 text-xs leading-5 text-slate-600">{round.evaluation.feedback}</p>
+                  )}
+                  {feedback && (
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                      <div className="rounded-lg border border-emerald-200/80 bg-emerald-50/60 p-3">
+                        <h3 className="text-[11px] font-semibold text-teal-700">Strengths</h3>
+                        <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs leading-5 text-slate-700">
+                          {feedback.strengths.map((item) => (
+                            <li key={item}>{item}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div className="rounded-lg border border-amber-200/80 bg-amber-50/60 p-3">
+                        <h3 className="text-[11px] font-semibold text-amber-800">What to improve</h3>
+                        <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs leading-5 text-slate-700">
+                          {feedback.improvements.map((item) => (
+                            <li key={item}>{item}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
                   )}
                 </li>
               )
