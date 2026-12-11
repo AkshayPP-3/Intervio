@@ -25,6 +25,10 @@ type InterviewRoundType =
   | "COMMUNICATION_MANAGERIAL"
   | "SPECIALIZED";
 
+type GeneratedInterviewQuestion = Awaited<ReturnType<typeof generateInterviewQuestions>>[number] & {
+  roundId: string;
+};
+
 const ROUND_CONFIG: Record<string, { title: string; durationSeconds: number }> = {
   APTITUDE: { title: "Aptitude and Assessment", durationSeconds: 25 * 60 },
   TECHNICAL_MCQ: { title: "Technical Assessment", durationSeconds: 30 * 60 },
@@ -119,23 +123,27 @@ export const createInterview = async (
   });
 
   try {
-    const generatedQuestions = [];
-    for (const round of rounds) {
-      const roundQuestions = await generateInterviewQuestions({
-        role: data.role,
-        roundType: round.roundType,
-        count: ROUND_QUESTION_COUNTS[round.roundType],
-        ...(data.difficulty !== undefined && { difficulty: data.difficulty }),
-        ...(data.language !== undefined && { language: data.language }),
-        ...(data.experienceLevel !== undefined && { experienceLevel: data.experienceLevel }),
-        ...(data.interviewStyle !== undefined && { interviewStyle: data.interviewStyle }),
-      });
-      generatedQuestions.push(
-        ...roundQuestions.map((question) => ({
-          ...question,
-          roundId: round.id,
-        })),
+    const generatedQuestions: GeneratedInterviewQuestion[] = [];
+    for (let offset = 0; offset < rounds.length; offset += 3) {
+      const batch = rounds.slice(offset, offset + 3);
+      const questionsByRound = await Promise.all(
+        batch.map(async (round) => {
+          const roundQuestions = await generateInterviewQuestions({
+            role: data.role,
+            roundType: round.roundType,
+            count: ROUND_QUESTION_COUNTS[round.roundType],
+            ...(data.difficulty !== undefined && { difficulty: data.difficulty }),
+            ...(data.language !== undefined && { language: data.language }),
+            ...(data.experienceLevel !== undefined && { experienceLevel: data.experienceLevel }),
+            ...(data.interviewStyle !== undefined && { interviewStyle: data.interviewStyle }),
+          });
+          return roundQuestions.map((question) => ({
+            ...question,
+            roundId: round.id,
+          }));
+        }),
       );
+      questionsByRound.forEach((questions) => generatedQuestions.push(...questions));
     }
 
     await prisma.question.createMany({
@@ -392,35 +400,50 @@ export const updateInterviewRound = async (
         answerByQuestion.get(question.id) === String(question.correctOptionIndex),
     ).length;
     const total = round.questions.length;
+    const missed = total - correct;
+    const score = total ? Math.round((correct / total) * 100) : 0;
+    const strengths = [
+      correct >= total * 0.7
+        ? `You answered ${correct} of ${total} correctly, demonstrating strong knowledge in this round.`
+        : correct > 0
+          ? `You answered ${correct} of ${total} correctly, giving you a good foundation to build on.`
+          : "You completed the round and now have a clear starting point for focused practice.",
+    ];
+    const weaknesses = [
+      missed > 0
+        ? `Review the key ideas behind the ${missed} missed ${missed === 1 ? "question" : "questions"}, then try similar ones.`
+        : "No specific gaps stood out. Keep practicing to maintain this strong result.",
+    ];
+    const feedback =
+      correct >= total * 0.7
+        ? `${correct} of ${total} questions correct (${score}%). That's a strong result.`
+        : `${correct} of ${total} questions correct (${score}%). Keep building on this progress.`;
+    const details = {
+      correct,
+      total,
+      points: correct,
+      maxPoints: total,
+      marksPerQuestion: 1,
+      negativeMarking: 0,
+      scoring: "one_mark_per_correct_no_negative",
+    };
 
     await prisma.interviewRoundEvaluation.upsert({
       where: { roundId: round.id },
       create: {
         roundId: round.id,
-        overallScore: total ? Math.round((correct / total) * 100) : 0,
-        details: {
-          correct,
-          total,
-          points: correct,
-          maxPoints: total,
-          marksPerQuestion: 1,
-          negativeMarking: 0,
-          scoring: "one_mark_per_correct_no_negative",
-        },
-        feedback: `${correct} / ${total} marks (1 mark per correct answer).`,
+        overallScore: score,
+        details: { ...details, strengths, weaknesses },
+        feedback,
+        strengths: JSON.stringify(strengths),
+        weaknesses: JSON.stringify(weaknesses),
       },
       update: {
-        overallScore: total ? Math.round((correct / total) * 100) : 0,
-        details: {
-          correct,
-          total,
-          points: correct,
-          maxPoints: total,
-          marksPerQuestion: 1,
-          negativeMarking: 0,
-          scoring: "one_mark_per_correct_no_negative",
-        },
-        feedback: `${correct} / ${total} marks (1 mark per correct answer).`,
+        overallScore: score,
+        details: { ...details, strengths, weaknesses },
+        feedback,
+        strengths: JSON.stringify(strengths),
+        weaknesses: JSON.stringify(weaknesses),
       },
     });
   }
