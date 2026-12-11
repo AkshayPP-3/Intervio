@@ -270,7 +270,7 @@ export const createAnswer = async (data: CreateAnswerData) => {
   const isLastQuestion = remainingUnanswered === 0;
 
   let reaction: string | null = null;
-  let followUpQuestion = null;
+  const followUpQuestion: null = null;
   const text = data.answerText?.trim();
   if (text) {
     if (text === SKIP_ANSWER_TEXT) {
@@ -282,18 +282,6 @@ export const createAnswer = async (data: CreateAnswerData) => {
       question.round?.roundType !== "TECHNICAL_MCQ" &&
       question.round?.roundType !== "CODING"
     ) {
-      const allowFollowUp =
-        question.round !== null &&
-        question.parentQuestionId === null &&
-        question.followUpQuestion === null &&
-        [
-          "CORE_TECHNICAL",
-          "PROJECTS_RESUME",
-          "SYSTEM_DESIGN",
-          "HR_BEHAVIORAL",
-          "COMMUNICATION_MANAGERIAL",
-          "SPECIALIZED",
-        ].includes(question.round.roundType);
       const interviewerResponse = await reactToInterviewAnswer({
         role: question.interview.role,
         difficulty: question.interview.difficulty,
@@ -314,37 +302,9 @@ export const createAnswer = async (data: CreateAnswerData) => {
           .sort((a, b) => (a.round?.order ?? 0) - (b.round?.order ?? 0) || a.order - b.order)
           .slice(-6)
           .map((item) => ({ question: item.questionText, answer: item.answer!.answerText! })),
-        allowFollowUp,
+        allowFollowUp: false,
       });
       reaction = interviewerResponse.reaction;
-
-      if (allowFollowUp && interviewerResponse.followUpQuestion) {
-        followUpQuestion = await prisma.$transaction(async (tx) => {
-          const existing = await tx.question.findUnique({
-            where: { parentQuestionId: question.id },
-          });
-          if (existing) return existing;
-
-          await tx.question.updateMany({
-            where: {
-              interviewId: question.interviewId,
-              roundId: question.roundId,
-              order: { gt: question.order },
-            },
-            data: { order: { increment: 1 } },
-          });
-          return tx.question.create({
-            data: {
-              interviewId: question.interviewId,
-              roundId: question.roundId,
-              parentQuestionId: question.id,
-              questionText: interviewerResponse.followUpQuestion!,
-              questionType: "FOLLOW_UP",
-              order: question.order + 1,
-            },
-          });
-        });
-      }
     }
   }
 
